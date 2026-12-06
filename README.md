@@ -19,7 +19,7 @@ when none can, the error tells you why for each.
 
 <br>
 
-![tickerflow fetching 4h, 15m and 1m bars, drawing a 15m chart and serving them over HTTP, recorded on GitHub Actions](https://raw.githubusercontent.com/FaustoS88/Tickerflow/main/assets/demo.gif)
+![tickerflow fetching 4h, 15m and 1m bars, drawing a 15m chart and serving them over HTTP](https://raw.githubusercontent.com/FaustoS88/Tickerflow/main/assets/demo.gif)
 
 </div>
 
