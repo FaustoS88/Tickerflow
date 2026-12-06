@@ -84,7 +84,7 @@ class FinnhubProvider(OHLCVProvider):
     - International stocks (exchange-suffixed) — ``RIO.L``, ``WM.TO``
     - Forex pairs — ``EURUSD``, ``GBPUSD``
 
-    The ``4h`` interval is not offered by Finnhub and returns ``None``.
+    Finnhub has no ``4h`` candles, so ``4h`` raises :class:`ProviderError`.
 
     Requires the ``finnhub-python`` package (``pip install "tickerflow[finnhub]"``)
     and an API key on a paid Finnhub plan (https://finnhub.io/pricing) set as
