@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+from itertools import pairwise
 from unittest.mock import patch
 
 import pandas as pd
@@ -18,12 +19,12 @@ from tickerflow.providers.yfinance import (
 )
 
 
-def _make_df(n: int = 5) -> pd.DataFrame:
+def _make_df(n: int = 5, freq: str = "D") -> pd.DataFrame:
     """Return a minimal DataFrame shaped like yf.Ticker().history()."""
     dates = pd.date_range(
         end=datetime.datetime.now(datetime.UTC),
         periods=n,
-        freq="D",
+        freq=freq,
         tz="UTC",
     )
     return pd.DataFrame(
@@ -118,6 +119,35 @@ async def test_fetch_respects_limit(provider: YFinanceProvider) -> None:
 
 
 @pytest.mark.asyncio
+async def test_fetch_asks_yahoo_for_4h_bars(provider: YFinanceProvider) -> None:
+    with patch.object(YFinanceProvider, "_download", return_value=_make_df(10, "4h")) as download:
+        result = await provider.fetch("EURUSD", "4h", 5)
+
+    assert download.call_args.args[:2] == ("EURUSD=X", "4h")
+    assert result is not None
+    assert [b.time - a.time for a, b in pairwise(result)] == [14_400] * 4
+
+
+@pytest.mark.asyncio
+async def test_fetch_range_of_4h_bars(provider: YFinanceProvider) -> None:
+    df = _make_df(10, "4h")
+    start, end = int(df.index[2].timestamp()), int(df.index[6].timestamp())
+    with patch.object(YFinanceProvider, "_download", return_value=df) as download:
+        result = await provider.fetch_range("AAPL", "4h", start, end)
+
+    assert download.call_args.args[1] == "4h"
+    assert result is not None
+    assert [c.time for c in result] == [int(t.timestamp()) for t in df.index[2:6]]
+
+
+@pytest.mark.asyncio
+async def test_fetch_range_of_4h_bars_stops_at_yahoo_history(provider: YFinanceProvider) -> None:
+    start = int(datetime.datetime.now(datetime.UTC).timestamp()) - 800 * 86_400
+    with pytest.raises(ProviderError, match="Yahoo serves 4h bars for the last 729 days"):
+        await provider.fetch_range("AAPL", "4h", start, start + 10 * 86_400)
+
+
+@pytest.mark.asyncio
 async def test_fetch_oldest_first(provider: YFinanceProvider) -> None:
     df = _make_df(5)
     with patch.object(YFinanceProvider, "_download", return_value=df):
@@ -133,8 +163,8 @@ async def test_fetch_oldest_first(provider: YFinanceProvider) -> None:
 
 @pytest.mark.asyncio
 async def test_fetch_raises_for_unsupported_interval(provider: YFinanceProvider) -> None:
-    with pytest.raises(ProviderError, match="no 4h bars"):
-        await provider.fetch("AAPL", "4h", 10)
+    with pytest.raises(ProviderError, match="no 2h bars"):
+        await provider.fetch("AAPL", "2h", 10)
 
 
 @pytest.mark.asyncio
@@ -176,7 +206,7 @@ def _bars(start: datetime.datetime, now: datetime.datetime, per_day: int) -> int
     return total
 
 
-@pytest.mark.parametrize("interval", ["1m", "5m", "15m", "1h", "1d", "1w"])
+@pytest.mark.parametrize("interval", ["1m", "5m", "15m", "1h", "4h", "1d", "1w"])
 def test_window_holds_limit_bars_on_a_weekday_calendar(interval: str) -> None:
     bar = _BAR_DURATION[interval]
     per_day = max(1, datetime.timedelta(hours=6, minutes=30) // bar)
@@ -192,12 +222,12 @@ def test_window_holds_limit_bars_on_a_weekday_calendar(interval: str) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("interval", ["1m", "5m", "15m", "1h"])
+@pytest.mark.parametrize("interval", ["1m", "5m", "15m", "1h", "4h"])
 async def test_intraday_window_stays_inside_yahoo_history(
     provider: YFinanceProvider, interval: str
 ) -> None:
     before = datetime.datetime.now(datetime.UTC)
     with patch.object(YFinanceProvider, "_download", return_value=None) as download:
         await provider.fetch("AAPL", interval, 5000)
-    yahoo_days = {"1m": 8, "5m": 60, "15m": 60, "1h": 730}[interval]
+    yahoo_days = {"1m": 8, "5m": 60, "15m": 60, "1h": 730, "4h": 730}[interval]
     assert before - download.call_args.args[2] < datetime.timedelta(days=yahoo_days)

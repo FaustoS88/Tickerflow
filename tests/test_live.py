@@ -6,6 +6,8 @@ import logging
 import os
 import re
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -91,3 +93,19 @@ async def test_a_date_range_is_paged_back(provider: OHLCVProvider) -> None:
 async def test_yfinance_serves_aapl() -> None:
     # Five days cover a long weekend before a Monday run
     assert _last_close(await YFinanceProvider().fetch("AAPL", "1d", 5), 5 * _DAY) > 0
+
+
+@pytest.mark.parametrize(
+    ("symbol", "zone", "opens"),
+    [
+        # Stock bars open at the session open and four hours later
+        ("AAPL", "America/New_York", {"09:30", "13:30"}),
+        # Forex bars open every four hours from midnight London time
+        ("EURUSD", "Europe/London", {"00:00", "04:00", "08:00", "12:00", "16:00", "20:00"}),
+    ],
+)
+async def test_yfinance_serves_4h_bars(symbol: str, zone: str, opens: set[str]) -> None:
+    candles = await YFinanceProvider().fetch(symbol, "4h", 5)
+    assert _last_close(candles, 5 * _DAY) > 0
+    tz = ZoneInfo(zone)
+    assert {datetime.fromtimestamp(c.time, tz).strftime("%H:%M") for c in candles or []} <= opens

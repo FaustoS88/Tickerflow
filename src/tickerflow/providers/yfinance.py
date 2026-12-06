@@ -18,6 +18,7 @@ _INTERVAL_MAP: dict[str, str] = {
     "5m":  "5m",
     "15m": "15m",
     "1h":  "1h",
+    "4h":  "4h",
     "1d":  "1d",
     "1w":  "1wk",
 }
@@ -28,6 +29,7 @@ _BAR_DURATION: dict[str, datetime.timedelta] = {
     "5m":  datetime.timedelta(minutes=5),
     "15m": datetime.timedelta(minutes=15),
     "1h":  datetime.timedelta(hours=1),
+    "4h":  datetime.timedelta(hours=4),
     "1d":  datetime.timedelta(days=1),
     "1w":  datetime.timedelta(weeks=1),
 }
@@ -38,6 +40,7 @@ _MAX_LOOKBACK: dict[str, datetime.timedelta] = {
     "5m":  datetime.timedelta(days=59),
     "15m": datetime.timedelta(days=59),
     "1h":  datetime.timedelta(days=729),
+    "4h":  datetime.timedelta(days=729),
 }
 
 _CRYPTO_RE    = re.compile(r"^[A-Z]{2,}(USDT|USDC|BTC|ETH|BNB|BUSD|FDUSD)$")
@@ -80,7 +83,8 @@ class YFinanceProvider(OHLCVProvider):
     yfinance is synchronous; blocking calls run in a thread pool so the async
     interface stays non-blocking.
 
-    Note: 4h bars are not natively supported by yfinance and return None.
+    Stock 4h bars open at the session open and four hours later, so a US session ends
+    with a shorter bar; forex 4h bars open every four hours from midnight London time.
     """
 
     name = "yfinance"
