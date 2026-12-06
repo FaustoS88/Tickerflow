@@ -10,6 +10,9 @@ The project was called `ohlcv-hub` from 2026-02-22 (repository and import name),
 
 ## [Unreleased]
 
+### Changed
+- When `FINNHUB_API_KEY` is not set, or Finnhub answers HTTP 403 to a key without candle access, Finnhub's reason in `NoDataError` says that Finnhub candles need a paid plan. It links to Finnhub's pricing page.
+
 ## [0.3.0] — 2026-11-26
 
 ### Added
