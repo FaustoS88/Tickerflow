@@ -1,7 +1,8 @@
 """Terminal candlestick charts — pure stdlib, ANSI colors.
 
 Renders an OHLC candlestick chart with a volume pane below,
-green/red coloring, and a date x-axis. Zero third-party plotting dependencies.
+green/red coloring, and a date x-axis with the time on intraday charts.
+Zero third-party plotting dependencies.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import os
 import sys
 from datetime import UTC, datetime
+from itertools import pairwise
 
 from tickerflow.models import Candle
 
@@ -34,6 +36,10 @@ def _date(ts: int) -> str:
     return datetime.fromtimestamp(ts, tz=UTC).strftime("%d/%m")
 
 
+def _clock(ts: int) -> str:
+    return datetime.fromtimestamp(ts, tz=UTC).strftime("%H:%M")
+
+
 def render(
     candles: list[Candle],
     symbol: str = "",
@@ -45,6 +51,8 @@ def render(
     if not candles:
         return f"No candles to chart for {symbol}."
     on = _color() if color is None else color
+    # Intraday = bars under 20 h apart (daily bars move by an hour with DST), before downsampling
+    intraday = min((b.time - a.time for a, b in pairwise(candles)), default=86_400) < 72_000
 
     # Downsample very long series so it fits a terminal
     if len(candles) > MAX_COLS:
@@ -98,18 +106,22 @@ def render(
             line += _p(_VOL, _GREEN if c.close >= c.open else _RED, on) if filled else " "
         out.append(line)
 
-    # Date x-axis (first / mid / last, skip on overlap)
-    xs = [" "] * n
+    # X-axis at first / mid / last (skip on overlap): intraday time row, then each date that changes
+    mid = (n - 1) // 2
+    picks = [(0, candles[0].time), (mid - 2, candles[mid].time), (n - 5, candles[-1].time)]
 
-    def put(idx: int, text: str) -> None:
-        for j, ch in enumerate(text):
-            if 0 <= idx + j < n and xs[idx + j] == " ":
-                xs[idx + j] = ch
+    def axis(labels: list[tuple[int, str]]) -> str:
+        xs = [" "] * n
+        for idx, text in labels:
+            for j, ch in enumerate(text):
+                if 0 <= idx + j < n and xs[idx + j] == " ":
+                    xs[idx + j] = ch
+        return _p(" " * (axis_w + 1) + "".join(xs), _DIM, on)
 
-    put(0, _date(candles[0].time))
-    put((n - 1) // 2 - 2, _date(candles[(n - 1) // 2].time))
-    put(n - 5, _date(candles[-1].time))
-    out.append(_p(" " * (axis_w + 1) + "".join(xs), _DIM, on))
+    if intraday:
+        out.append(axis([(i, _clock(t)) for i, t in picks]))
+    dates = [_date(t) for _, t in picks]
+    out.append(axis([(i, d) for (i, _), d, prev in zip(picks, dates, ["", *dates]) if d != prev]))
     return "\n".join(out)
 
 

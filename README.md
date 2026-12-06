@@ -158,7 +158,7 @@ $ tickerflow fetch AAPL 15m 5
 
 ## Terminal Chart
 
-`tickerflow chart` draws Unicode candlesticks with green and red ANSI colors and a volume pane, in pure stdlib and in the base package. `--no-color` and `NO_COLOR` turn the colors off.
+`tickerflow chart` draws Unicode candlesticks with green and red ANSI colors and a volume pane, in pure stdlib and in the base package. On the x-axis, intraday charts show bar times in UTC with the date below wherever it changes, and daily and longer charts show dates. `--no-color` and `NO_COLOR` turn the colors off.
 
 ```console
 $ tickerflow chart BTCUSDT 4h 30 --no-color
@@ -186,6 +186,7 @@ BTCUSDT · 4h · 30 candles
                  ██       ██  █
                 ███ █    ███ ██
                 ██████████████████ ██
+        20:00       04:00        16:00
         01/12       04/12        06/12
 ```
 
