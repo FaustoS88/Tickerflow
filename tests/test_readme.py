@@ -24,6 +24,14 @@ def test_readme_links_are_absolute() -> None:
     assert re.findall(r"\]\((?!https?://|#)[^)]*\)", README.read_text(encoding="utf-8")) == []
 
 
+def test_readme_anchors_point_at_headings() -> None:
+    text = README.read_text(encoding="utf-8")
+    headings = re.findall(r"^#+ (.+)$", text, re.MULTILINE)
+    slugs = {re.sub(r"[^\w\- ]", "", h).strip().lower().replace(" ", "-") for h in headings}
+    anchors = set(re.findall(r"\]\(#([^)]+)\)", text))
+    assert anchors and anchors <= slugs, anchors - slugs
+
+
 def test_readme_first_script_type_checks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # A typed codebase indexes the result without a None check or a cast
     api = pytest.importorskip("mypy.api")
