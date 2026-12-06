@@ -1,6 +1,6 @@
 """Finnhub OHLCV provider — stock candles and forex quotes.
 
-Requires a free Finnhub API key: https://finnhub.io/dashboard
+Candles need an API key on a paid Finnhub plan: https://finnhub.io/pricing
 Set the ``FINNHUB_API_KEY`` environment variable before use.
 
 Install the optional dep before use:
@@ -44,6 +44,8 @@ _STOCK_RE = re.compile(r"^\^?[A-Z]{1,5}$")
 _INTL_STOCK_RE = re.compile(r"^[A-Z0-9]{1,7}\.[A-Z]{1,3}$")
 _FOREX_RE = re.compile(r"^[A-Z]{6}$")
 
+_PAID_PLAN = "Finnhub candles need a paid plan: https://finnhub.io/pricing"
+
 
 def _to_forex_symbol(symbol: str) -> str:
     """Convert a 6-letter forex pair to Finnhub's OANDA format.
@@ -62,6 +64,9 @@ def _call(api_key: str, method: str, *args: object) -> dict | None:
     try:
         data = getattr(finnhub.Client(api_key=api_key), method)(*args)
     except Exception as exc:  # noqa: BLE001
+        # Finnhub answers 403 to a key whose plan has no candles, the free one included
+        if getattr(exc, "status_code", None) == 403:
+            raise ProviderError(f"HTTP 403. {_PAID_PLAN}") from None
         # finnhub-python sends the key in the query string, and requests errors quote the URL
         raise ProviderError(str(exc).replace(api_key, "***")) from None
     if not data or data.get("s") == "no_data":
@@ -82,7 +87,7 @@ class FinnhubProvider(OHLCVProvider):
     The ``4h`` interval is not offered by Finnhub and returns ``None``.
 
     Requires the ``finnhub-python`` package (``pip install "tickerflow[finnhub]"``)
-    and a free API key from https://finnhub.io/dashboard set as
+    and an API key on a paid Finnhub plan (https://finnhub.io/pricing) set as
     ``FINNHUB_API_KEY``.
     """
 
@@ -109,8 +114,7 @@ class FinnhubProvider(OHLCVProvider):
         api_key = os.getenv("FINNHUB_API_KEY")
         if not api_key:
             raise RuntimeError(
-                "FINNHUB_API_KEY environment variable is not set. "
-                "Get a free key at https://finnhub.io/dashboard"
+                f"FINNHUB_API_KEY environment variable is not set. {_PAID_PLAN}"
             )
 
         bar_sec = _BAR_SECONDS[interval]

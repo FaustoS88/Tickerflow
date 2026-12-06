@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
+from finnhub import FinnhubAPIException
 
 from tickerflow.errors import ProviderError
 from tickerflow.models import Candle
@@ -90,8 +91,25 @@ async def test_fetch_raises_without_api_key(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="FINNHUB_API_KEY"):
+    with pytest.raises(RuntimeError, match="FINNHUB_API_KEY") as err:
         await provider.fetch("AAPL", "1d", 10)
+    assert "candles need a paid plan: https://finnhub.io/pricing" in str(err.value)
+
+
+@pytest.mark.asyncio
+async def test_fetch_names_the_paid_plan_on_403(
+    provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FINNHUB_API_KEY", "test-key")
+    response = MagicMock(status_code=403)
+    response.json.return_value = {"error": "You don't have access to this resource."}
+
+    mock_client = MagicMock()
+    mock_client.stock_candles.side_effect = FinnhubAPIException(response)
+
+    with patch("finnhub.Client", return_value=mock_client), pytest.raises(ProviderError) as err:
+        await provider.fetch("AAPL", "1d", 10)
+    assert str(err.value) == "HTTP 403. Finnhub candles need a paid plan: https://finnhub.io/pricing"
 
 
 # ---------------------------------------------------------------------------
