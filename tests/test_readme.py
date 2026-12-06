@@ -20,8 +20,16 @@ def test_readme_scripts_compile() -> None:
 
 
 def test_readme_links_are_absolute() -> None:
-    # The README is also the PyPI description, where relative links break.
-    assert re.findall(r"\]\((?!https?://)[^)]*\)", README.read_text(encoding="utf-8")) == []
+    # The README is also the PyPI description, where relative links break; anchors work too.
+    assert re.findall(r"\]\((?!https?://|#)[^)]*\)", README.read_text(encoding="utf-8")) == []
+
+
+def test_readme_anchors_point_at_headings() -> None:
+    text = README.read_text(encoding="utf-8")
+    headings = re.findall(r"^#+ (.+)$", text, re.MULTILINE)
+    slugs = {re.sub(r"[^\w\- ]", "", h).strip().lower().replace(" ", "-") for h in headings}
+    anchors = set(re.findall(r"\]\(#([^)]+)\)", text))
+    assert anchors and anchors <= slugs, anchors - slugs
 
 
 def test_readme_first_script_type_checks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
