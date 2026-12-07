@@ -348,6 +348,12 @@ Runnable scripts in [examples/](https://github.com/FaustoS88/tickerflow/tree/mai
 - Date ranges with pagination where the exchange allows it
 - Errors that give each provider's reason, and results that name the provider
 
+**Shipped in v0.4**
+- `4h`, `30m` and monthly bars for stocks and forex without an API key
+- OKX for crypto where Binance answers HTTP 451
+- Intraday stock bars and their date ranges from Tiingo, with a free key
+- A Data Terms section that links each provider's terms
+
 **Planned**
 - A Bybit provider
 - WebSocket streaming
