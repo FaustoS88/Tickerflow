@@ -307,6 +307,8 @@ Responses are cached in memory with a TTL per interval:
 
 On exchanges the last bar is the current, unfinished one, and a cached result is reused for its interval's TTL (4 hours for `1d`). Disable the cache with `OHLCV_CACHE_ENABLED=false`.
 
+Bars from Tiingo are not cached, so each call that reaches Tiingo sends it a new request. Tiingo's [Terms of Use](https://www.tiingo.com/tos), §1.6, let free-plan data be held in memory only for the operation it was fetched for. tickerflow does not know which plan a key is on, so this holds for every key.
+
 ## Examples
 
 Runnable scripts in [examples/](https://github.com/FaustoS88/Tickerflow/tree/main/examples):
