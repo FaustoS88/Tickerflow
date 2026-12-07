@@ -73,9 +73,9 @@ async def test_fallback_chain_serves_ethbtc_from_the_first_exchange(
     candles = await fetch("ETHBTC", "1d", 5)
     close = _last_close(candles, 2 * _DAY)
     assert 0 < close < 1, f"the chain served ETHBTC at {close}, not a BTC price"
-    # OKX serves when Binance turns this runner away, and Kraken when OKX does too, since CoinGecko has no 1d bars
+    # OKX serves when Binance turns this runner away, and KuCoin when OKX does too, since CoinGecko has no 1d bars
     blocked = re.findall(r"provider (binance|okx) failed for ETHBTC 1d: HTTP (?:429|451)", caplog.text)
-    assert candles.provider == next(p for p in ("binance", "okx", "kraken") if p not in blocked), caplog.text
+    assert candles.provider == next(p for p in ("binance", "okx", "kucoin") if p not in blocked), caplog.text
 
 
 @pytest.mark.parametrize(

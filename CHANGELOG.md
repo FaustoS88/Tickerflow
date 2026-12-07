@@ -22,6 +22,7 @@ The project was called `ohlcv-hub` from 2026-02-22 (repository and import name),
 - When `FINNHUB_API_KEY` is not set, or Finnhub answers HTTP 403 to a key without candle access, Finnhub's reason in `NoDataError` says that Finnhub candles need a paid plan. It links to Finnhub's pricing page.
 - `tickerflow chart` labels intraday charts with bar times in UTC and puts the date below wherever it changes. Daily and longer charts keep their dates.
 - Bars from Tiingo stay out of the cache, so each call that reaches Tiingo sends it a new request. Tiingo's Terms of Use let free-plan data be held in memory only for the operation it was fetched for.
+- Kraken leaves the default chains, so crypto symbols try Binance, OKX, CoinGecko, KuCoin and yfinance, and a symbol that matches no pattern tries every provider but Kraken. `providers=["kraken"]` and `--provider kraken` still reach it. Kraken's Terms of Service require written consent before a third-party application interacts with its content.
 
 ## [0.3.0] — 2026-11-26
 

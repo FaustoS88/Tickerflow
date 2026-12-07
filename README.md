@@ -28,7 +28,7 @@ import asyncio
 from tickerflow import fetch
 
 async def main():
-    btc = await fetch("BTCUSDT", "15m")   # crypto → Binance → OKX → CoinGecko → Kraken → KuCoin → yfinance
+    btc = await fetch("BTCUSDT", "15m")   # crypto → Binance → OKX → CoinGecko → KuCoin → yfinance
     aapl = await fetch("AAPL", "5m")      # stocks → yfinance → Tiingo → Finnhub
     eur = await fetch("EURUSD", "1h")     # forex  → yfinance → Finnhub
     print(btc.provider, btc[-1].close, aapl[-1].close, eur[-1].close)
@@ -39,7 +39,7 @@ asyncio.run(main())
 ## What You Get
 
 - **Intraday and daily bars in one call.** `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1d`, `1w` and `1M` on all three asset classes, and more on Binance and OKX. The [interval table](#intervals) shows which.
-- **No key to start.** Binance, OKX, KuCoin, Kraken, CoinGecko and Yahoo Finance (through yfinance) work out of the box; Tiingo (free key) and Finnhub (paid plan) add a fallback once you install their extra and set their key.
+- **No key to start.** Binance, OKX, KuCoin, CoinGecko and Yahoo Finance (through yfinance) work out of the box, and Kraken does when you name it; Tiingo (free key) and Finnhub (paid plan) add a fallback once you install their extra and set their key.
 - **Fallback that explains itself.** The symbol picks the chain: Binance first for crypto, yfinance for stocks and forex. `NoDataError` lists each provider's reason, and every result names the provider that served it.
 - **Date ranges.** `start` and `end` return every bar in between, paged on Binance, OKX, KuCoin and Tiingo.
 - **A CLI, a terminal chart and a local API.** `tickerflow fetch` prints a table, CSV or JSON, `tickerflow chart` draws candles in the terminal, and `tickerflow serve` puts it all behind a FastAPI server on your machine.
@@ -254,7 +254,7 @@ Requires: `pip install "tickerflow[ai]"`
 The symbol decides the asset class and the chain:
 
 ```
-BTCUSDT  →  Binance  →  OKX  →  CoinGecko  →  Kraken  →  KuCoin  →  yfinance
+BTCUSDT  →  Binance  →  OKX  →  CoinGecko  →  KuCoin  →  yfinance
 AAPL     →  yfinance  →  Tiingo  →  Finnhub
 RY.TO    →  yfinance  →  Finnhub
 EURUSD   →  yfinance  →  Finnhub
@@ -278,7 +278,8 @@ Rules worth knowing:
 - [Data Terms](#data-terms) links each provider's terms on market data.
 - Bars whose `provider` is `tiingo` come from [Tiingo](https://www.tiingo.com), whose [developer program](https://www.tiingo.com/documentation/appendix/developers) asks that Tiingo be clearly attributed as the data source.
 - CoinGecko bars, yfinance forex bars and Tiingo intraday bars carry zero volume, and CoinGecko prices stablecoin pairs in USD.
-- Crypto pairs quoted in fiat, such as `BTCEUR`, are read as forex and return no data. A symbol that matches no pattern tries every provider.
+- Crypto pairs quoted in fiat, such as `BTCEUR`, are read as forex and return no data. A symbol that matches no pattern tries every provider but Kraken.
+- Kraken is in no chain: it serves when named, with `providers=["kraken"]` or `--provider kraken`. Its [Terms of Service](https://www.kraken.com/legal/global-terms), §9, require written consent before a third-party application interacts with its content.
 
 ## Intervals
 
