@@ -5,7 +5,7 @@
 ### OHLCV bars from one minute to one month for crypto, stocks and forex, behind one async `fetch()`.
 
 **`1m` · `5m` · `15m` · `30m` · `1h` · `4h` · `1d` · `1w` · `1M`**<br>
-Seven providers, five of them without an API key. When one fails, the next serves the bars;<br>
+Eight providers, six of them without an API key. When one fails, the next serves the bars;<br>
 when none can, the error tells you why for each.
 
 [![CI](https://github.com/FaustoS88/Tickerflow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FaustoS88/Tickerflow/actions/workflows/ci.yml)
@@ -28,7 +28,7 @@ import asyncio
 from tickerflow import fetch
 
 async def main():
-    btc = await fetch("BTCUSDT", "15m")   # crypto → Binance → CoinGecko → Kraken → KuCoin → yfinance
+    btc = await fetch("BTCUSDT", "15m")   # crypto → Binance → OKX → CoinGecko → Kraken → KuCoin → yfinance
     aapl = await fetch("AAPL", "5m")      # stocks → yfinance → Tiingo → Finnhub
     eur = await fetch("EURUSD", "1h")     # forex  → yfinance → Finnhub
     print(btc.provider, btc[-1].close, aapl[-1].close, eur[-1].close)
@@ -38,10 +38,10 @@ asyncio.run(main())
 
 ## What You Get
 
-- **Intraday and daily bars in one call.** `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1d`, `1w` and `1M` on all three asset classes, and more on Binance. The [interval table](#intervals) shows which.
-- **No key to start.** Binance, KuCoin, Kraken, CoinGecko and Yahoo Finance (through yfinance) work out of the box; Tiingo (free key) and Finnhub (paid plan) add a fallback once you install their extra and set their key.
+- **Intraday and daily bars in one call.** `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1d`, `1w` and `1M` on all three asset classes, and more on Binance and OKX. The [interval table](#intervals) shows which.
+- **No key to start.** Binance, OKX, KuCoin, Kraken, CoinGecko and Yahoo Finance (through yfinance) work out of the box; Tiingo (free key) and Finnhub (paid plan) add a fallback once you install their extra and set their key.
 - **Fallback that explains itself.** The symbol picks the chain: Binance first for crypto, yfinance for stocks and forex. `NoDataError` lists each provider's reason, and every result names the provider that served it.
-- **Date ranges.** `start` and `end` return every bar in between, paged on Binance and KuCoin.
+- **Date ranges.** `start` and `end` return every bar in between, paged on Binance, OKX and KuCoin.
 - **A CLI, a terminal chart and a local API.** `tickerflow fetch` prints a table, CSV or JSON, `tickerflow chart` draws candles in the terminal, and `tickerflow serve` puts it all behind a FastAPI server on your machine.
 - **Typed, async and cached.** Frozen `Candle` dataclasses or a pandas DataFrame, an in-memory cache with a TTL per interval, and a ready [Pydantic AI](#pydantic-ai-integration) tool.
 
@@ -52,7 +52,7 @@ tickerflow is for code that needs recent bars and would rather not keep one clie
 - AI agents that read prices through a tool call
 - trading bots, screeners and alerts that run on intraday bars
 - dashboards and notebooks that put crypto, stocks and forex side by side
-- backtests on history from Binance, KuCoin or Yahoo Finance
+- backtests on history from Binance, OKX, KuCoin or Yahoo Finance
 
 It works on bars, from `1m` up. For ticks and order books, use an exchange's WebSocket API or a paid data vendor.
 
@@ -111,7 +111,7 @@ async def main():
 asyncio.run(main())
 ```
 
-With `start`, `fetch` returns every bar that opens from `start` up to `end` (default: now), so leave `limit` out. Binance and KuCoin page back from the newest bar, also when `limit` asks for more bars than one request holds. `start` and `end` are timezone-aware datetimes or Unix seconds. How far back each provider reaches is in the [provider table](#providers).
+With `start`, `fetch` returns every bar that opens from `start` up to `end` (default: now), so leave `limit` out. Binance, OKX and KuCoin page back from the newest bar, also when `limit` asks for more bars than one request holds. `start` and `end` are timezone-aware datetimes or Unix seconds. How far back each provider reaches is in the [provider table](#providers).
 
 ## Errors
 
@@ -254,7 +254,7 @@ Requires: `pip install "tickerflow[ai]"`
 The symbol decides the asset class and the chain:
 
 ```
-BTCUSDT  →  Binance  →  CoinGecko  →  Kraken  →  KuCoin  →  yfinance
+BTCUSDT  →  Binance  →  OKX  →  CoinGecko  →  Kraken  →  KuCoin  →  yfinance
 AAPL     →  yfinance  →  Tiingo  →  Finnhub
 RY.TO    →  yfinance  →  Finnhub
 EURUSD   →  yfinance  →  Finnhub
@@ -263,6 +263,7 @@ EURUSD   →  yfinance  →  Finnhub
 | Provider  | Key required | Asset classes         | Intervals                                  | Date ranges                                     |
 |-----------|--------------|-----------------------|--------------------------------------------|-------------------------------------------------|
 | Binance   | No           | Crypto                | All of `tickerflow.INTERVALS`              | Yes, paged                                      |
+| OKX       | No           | Crypto                | All of `tickerflow.INTERVALS` but `8h`     | Yes, paged                                      |
 | KuCoin    | No           | Crypto                | `1m` `5m` `15m` `30m` `1h` `4h` `1d` `1w`  | Yes, paged                                      |
 | Kraken    | No           | Crypto                | `1m` `5m` `15m` `30m` `1h` `4h` `1d` `1w`  | Last 720 bars                                   |
 | CoinGecko | No           | Crypto                | `4h`, up to 180 bars                       | No                                              |
@@ -274,6 +275,7 @@ Rules worth knowing:
 
 - Without API keys, stocks and forex have one source, yfinance. A free `TIINGO_API_KEY` adds a daily and weekly fallback for stocks, and a paid-plan `FINNHUB_API_KEY` adds one for stocks and forex; Finnhub's free plan serves no candles. Both need their extra installed.
 - Binance turns some regions away with HTTP 451, GitHub's hosted runners among them; there the next provider in the chain serves the bars.
+- OKX's [API Agreement](https://www.okx.com/help/okx-api-agreement) allows use of its market data only for your own personal, non-commercial trading and account management. For any other use, pass `providers=` without `okx`.
 - CoinGecko bars and yfinance forex bars carry zero volume, and CoinGecko prices stablecoin pairs in USD.
 - Crypto pairs quoted in fiat, such as `BTCEUR`, are read as forex and return no data. A symbol that matches no pattern tries every provider.
 
@@ -285,7 +287,7 @@ Rules worth knowing:
 | Stocks      | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
 | Forex       | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
 
-Binance also serves `3m`, `2h`, `6h`, `8h`, `12h` and `3d`; `tickerflow.INTERVALS` lists every interval `fetch` accepts. On stocks, yfinance opens `4h` bars at the session open and four hours later, so a US session ends with a shorter bar; on forex, it opens them every four hours from midnight London time. yfinance builds `30m` bars from Yahoo's `15m` bars, and opens monthly bars at midnight on the first of the month, exchange time, which for forex is London time.
+Binance also serves `3m`, `2h`, `6h`, `8h`, `12h` and `3d`, and OKX all of them but `8h`, with `3d` bars that open on other days than Binance's; `tickerflow.INTERVALS` lists every interval `fetch` accepts. On stocks, yfinance opens `4h` bars at the session open and four hours later, so a US session ends with a shorter bar; on forex, it opens them every four hours from midnight London time. yfinance builds `30m` bars from Yahoo's `15m` bars, and opens monthly bars at midnight on the first of the month, exchange time, which for forex is London time.
 
 ## Caching
 
@@ -326,7 +328,7 @@ Runnable scripts in [examples/](https://github.com/FaustoS88/Tickerflow/tree/mai
 - Errors that give each provider's reason, and results that name the provider
 
 **Planned**
-- OKX and Bybit providers
+- A Bybit provider
 - WebSocket streaming
 - Batch fetching of many symbols within each provider's rate limits
 
