@@ -246,3 +246,28 @@ async def test_registry_fetch_skips_cache_when_disabled(monkeypatch: pytest.Monk
     # Both calls hit the provider when cache is disabled
     assert mock_provider.fetch.call_count == 2
     assert cache.size() == 0
+
+
+@pytest.mark.asyncio
+async def test_registry_fetch_does_not_cache_tiingo_bars(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OHLCV_CACHE_ENABLED", raising=False)
+    candles = _candles(5)
+
+    from tickerflow import registry
+    yahoo = MagicMock()
+    yahoo.supports.return_value = True
+    yahoo.fetch = AsyncMock(return_value=[])
+    tiingo = MagicMock()
+    tiingo.supports.return_value = True
+    tiingo.fetch = AsyncMock(return_value=candles)
+
+    with patch.object(registry, "pick", return_value=["yfinance", "tiingo"]), patch.dict(
+        registry._FACTORIES, {"yfinance": lambda: yahoo, "tiingo": lambda: tiingo}
+    ):
+        first = await registry.fetch("AAPL", "1h", 5)
+        second = await registry.fetch("AAPL", "1h", 5)
+
+    # Tiingo serves both calls, and nothing is kept between them
+    assert first.provider == second.provider == "tiingo"
+    assert tiingo.fetch.call_count == 2
+    assert cache.size() == 0
