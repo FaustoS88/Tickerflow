@@ -7,9 +7,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from click.testing import CliRunner
 
+from tickerflow import cli
 from tickerflow.cli import main
 from tickerflow.errors import NoDataError
 from tickerflow.models import Candle
+from tickerflow.registry import _FACTORIES
 
 
 def _candles(n: int = 3) -> list[Candle]:
@@ -65,6 +67,12 @@ def test_fetch_with_valid_provider(runner: CliRunner) -> None:
     assert result.exit_code == 0, result.output
     assert "30000" in result.output
     assert fetch.call_args.kwargs["providers"] == ["kraken"]
+
+
+def test_provider_help_lists_every_provider() -> None:
+    help_text = next(p.help for p in cli.fetch.params if p.name == "provider_name")
+    for name in _FACTORIES:
+        assert name in help_text, name
 
 
 def test_fetch_with_invalid_provider(runner: CliRunner) -> None:
