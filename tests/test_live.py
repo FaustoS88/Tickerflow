@@ -7,6 +7,7 @@ import os
 import re
 import time
 from datetime import datetime
+from itertools import pairwise
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -109,3 +110,23 @@ async def test_yfinance_serves_4h_bars(symbol: str, zone: str, opens: set[str]) 
     assert _last_close(candles, 5 * _DAY) > 0
     tz = ZoneInfo(zone)
     assert {datetime.fromtimestamp(c.time, tz).strftime("%H:%M") for c in candles or []} <= opens
+
+
+async def test_yfinance_serves_30m_bars() -> None:
+    candles = await YFinanceProvider().fetch("AAPL", "30m", 5)
+    assert _last_close(candles, 5 * _DAY) > 0
+    times = [c.time for c in candles or []]
+    assert {t % 1_800 for t in times} == {0}
+    # Five bars of a 13-bar session include at least one 30-minute step; hourly bars never do
+    assert 1_800 in {b - a for a, b in pairwise(times)}
+
+
+@pytest.mark.parametrize(
+    ("symbol", "zone"), [("AAPL", "America/New_York"), ("EURUSD", "Europe/London")]
+)
+async def test_yfinance_serves_monthly_bars(symbol: str, zone: str) -> None:
+    candles = await YFinanceProvider().fetch(symbol, "1M", 5)
+    # Until a month's first session, the last bar is the previous month's
+    assert _last_close(candles, 35 * _DAY) > 0
+    tz = ZoneInfo(zone)
+    assert {datetime.fromtimestamp(c.time, tz).strftime("%d %H:%M") for c in candles or []} == {"01 00:00"}

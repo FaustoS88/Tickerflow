@@ -148,6 +148,60 @@ async def test_fetch_range_of_4h_bars_stops_at_yahoo_history(provider: YFinanceP
 
 
 @pytest.mark.asyncio
+async def test_fetch_asks_yahoo_for_30m_bars(provider: YFinanceProvider) -> None:
+    with patch.object(YFinanceProvider, "_download", return_value=_make_df(10, "30min")) as download:
+        result = await provider.fetch("EURUSD", "30m", 5)
+
+    assert download.call_args.args[:2] == ("EURUSD=X", "30m")
+    assert result is not None
+    assert [b.time - a.time for a, b in pairwise(result)] == [1_800] * 4
+
+
+@pytest.mark.asyncio
+async def test_fetch_range_of_30m_bars(provider: YFinanceProvider) -> None:
+    df = _make_df(10, "30min")
+    start, end = int(df.index[2].timestamp()), int(df.index[6].timestamp())
+    with patch.object(YFinanceProvider, "_download", return_value=df) as download:
+        result = await provider.fetch_range("EURUSD", "30m", start, end)
+
+    assert download.call_args.args[:2] == ("EURUSD=X", "30m")
+    assert result is not None
+    assert [c.time for c in result] == [int(t.timestamp()) for t in df.index[2:6]]
+
+
+@pytest.mark.asyncio
+async def test_fetch_range_of_30m_bars_stops_at_yahoo_history(provider: YFinanceProvider) -> None:
+    start = int(datetime.datetime.now(datetime.UTC).timestamp()) - 70 * 86_400
+    with pytest.raises(ProviderError, match="Yahoo serves 30m bars for the last 59 days"):
+        await provider.fetch_range("AAPL", "30m", start, start + 86_400)
+
+
+@pytest.mark.asyncio
+async def test_fetch_asks_yahoo_for_monthly_bars(provider: YFinanceProvider) -> None:
+    before = datetime.datetime.now(datetime.UTC)
+    with patch.object(YFinanceProvider, "_download", return_value=_make_df(10, "MS")) as download:
+        result = await provider.fetch("AAPL", "1M", 3)
+
+    assert download.call_args.args[:2] == ("AAPL", "1mo")
+    assert before - download.call_args.args[2] >= datetime.timedelta(days=3 * 31)
+    assert result is not None
+    assert len(result) == 3
+
+
+@pytest.mark.asyncio
+async def test_fetch_range_of_monthly_bars(provider: YFinanceProvider) -> None:
+    df = _make_df(10, "MS")
+    # Starting a day before bar 2 still returns bar 2
+    start, end = int(df.index[2].timestamp()) - 86_400, int(df.index[6].timestamp())
+    with patch.object(YFinanceProvider, "_download", return_value=df) as download:
+        result = await provider.fetch_range("AAPL", "1M", start, end)
+
+    assert download.call_args.args[1] == "1mo"
+    assert result is not None
+    assert [c.time for c in result] == [int(t.timestamp()) for t in df.index[2:6]]
+
+
+@pytest.mark.asyncio
 async def test_fetch_oldest_first(provider: YFinanceProvider) -> None:
     df = _make_df(5)
     with patch.object(YFinanceProvider, "_download", return_value=df):
@@ -206,14 +260,14 @@ def _bars(start: datetime.datetime, now: datetime.datetime, per_day: int) -> int
     return total
 
 
-@pytest.mark.parametrize("interval", ["1m", "5m", "15m", "1h", "4h", "1d", "1w"])
+@pytest.mark.parametrize("interval", ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w", "1M"])
 def test_window_holds_limit_bars_on_a_weekday_calendar(interval: str) -> None:
     bar = _BAR_DURATION[interval]
     per_day = max(1, datetime.timedelta(hours=6, minutes=30) // bar)
     monday = datetime.datetime(2026, 11, 2, 13, tzinfo=datetime.UTC)  # before the US open
     for limit in (1, per_day, 30, 100, 1000):
         window = market_window(bar, limit)
-        if interval == "1w":
+        if interval in ("1w", "1M"):
             assert window // bar >= limit
             continue
         for offset in range(84):  # through the year-end closure
@@ -222,12 +276,12 @@ def test_window_holds_limit_bars_on_a_weekday_calendar(interval: str) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("interval", ["1m", "5m", "15m", "1h", "4h"])
+@pytest.mark.parametrize("interval", ["1m", "5m", "15m", "30m", "1h", "4h"])
 async def test_intraday_window_stays_inside_yahoo_history(
     provider: YFinanceProvider, interval: str
 ) -> None:
     before = datetime.datetime.now(datetime.UTC)
     with patch.object(YFinanceProvider, "_download", return_value=None) as download:
         await provider.fetch("AAPL", interval, 5000)
-    yahoo_days = {"1m": 8, "5m": 60, "15m": 60, "1h": 730, "4h": 730}[interval]
+    yahoo_days = {"1m": 8, "5m": 60, "15m": 60, "30m": 60, "1h": 730, "4h": 730}[interval]
     assert before - download.call_args.args[2] < datetime.timedelta(days=yahoo_days)

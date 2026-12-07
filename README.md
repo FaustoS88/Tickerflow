@@ -2,9 +2,9 @@
 
 # tickerflow
 
-### OHLCV bars from `1m` to `1w` for crypto, stocks and forex, behind one async `fetch()`.
+### OHLCV bars from one minute to one month for crypto, stocks and forex, behind one async `fetch()`.
 
-**`1m` · `5m` · `15m` · `30m` · `1h` · `4h` · `1d` · `1w`**<br>
+**`1m` · `5m` · `15m` · `30m` · `1h` · `4h` · `1d` · `1w` · `1M`**<br>
 Seven providers, five of them without an API key. When one fails, the next serves the bars;<br>
 when none can, the error tells you why for each.
 
@@ -38,7 +38,7 @@ asyncio.run(main())
 
 ## What You Get
 
-- **Intraday and daily bars in one call.** `1m`, `5m`, `15m`, `1h`, `4h`, `1d` and `1w` on all three asset classes, `30m` where a provider serves it, up to `1M` on Binance. The [interval table](#intervals) shows which.
+- **Intraday and daily bars in one call.** `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1d`, `1w` and `1M` on all three asset classes, and more on Binance. The [interval table](#intervals) shows which.
 - **No key to start.** Binance, KuCoin, Kraken, CoinGecko and Yahoo Finance (through yfinance) work out of the box; Tiingo (free key) and Finnhub (paid plan) add a fallback once you install their extra and set their key.
 - **Fallback that explains itself.** The symbol picks the chain: Binance first for crypto, yfinance for stocks and forex. `NoDataError` lists each provider's reason, and every result names the provider that served it.
 - **Date ranges.** `start` and `end` return every bar in between, paged on Binance and KuCoin.
@@ -266,7 +266,7 @@ EURUSD   →  yfinance  →  Finnhub
 | KuCoin    | No           | Crypto                | `1m` `5m` `15m` `30m` `1h` `4h` `1d` `1w`  | Yes, paged                                      |
 | Kraken    | No           | Crypto                | `1m` `5m` `15m` `30m` `1h` `4h` `1d` `1w`  | Last 720 bars                                   |
 | CoinGecko | No           | Crypto                | `4h`, up to 180 bars                       | No                                              |
-| yfinance  | No           | Stocks, forex, crypto | `1m` `5m` `15m` `1h` `4h` `1d` `1w`        | Yes: `1m` 7 days back, `5m` and `15m` 59 days, `1h` and `4h` 729 days |
+| yfinance  | No           | Stocks, forex, crypto | `1m` `5m` `15m` `30m` `1h` `4h` `1d` `1w` `1M` | Yes: `1m` 7 days back, `5m`, `15m` and `30m` 59 days, `1h` and `4h` 729 days |
 | Tiingo    | Yes (free)   | Stocks, ETFs          | `1d` `1w`                                  | No                                              |
 | Finnhub   | Yes (paid)   | Stocks, forex         | `1m` `5m` `15m` `30m` `1h` `1d` `1w`       | No                                              |
 
@@ -279,13 +279,13 @@ Rules worth knowing:
 
 ## Intervals
 
-| Asset class | `1m` | `5m` | `15m` | `30m`        | `1h` | `4h` | `1d` | `1w` |
-|-------------|:----:|:----:|:-----:|:------------:|:----:|:----:|:----:|:----:|
-| Crypto      | ✓    | ✓    | ✓     | ✓            | ✓    | ✓    | ✓    | ✓    |
-| Stocks      | ✓    | ✓    | ✓     | Finnhub paid | ✓    | ✓    | ✓    | ✓    |
-| Forex       | ✓    | ✓    | ✓     | Finnhub paid | ✓    | ✓    | ✓    | ✓    |
+| Asset class | `1m` | `5m` | `15m` | `30m` | `1h` | `4h` | `1d` | `1w` | `1M` |
+|-------------|:----:|:----:|:-----:|:-----:|:----:|:----:|:----:|:----:|:----:|
+| Crypto      | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
+| Stocks      | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
+| Forex       | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
 
-Binance also serves `3m`, `2h`, `6h`, `8h`, `12h`, `3d` and `1M`; `tickerflow.INTERVALS` lists every interval `fetch` accepts. On stocks, yfinance opens `4h` bars at the session open and four hours later, so a US session ends with a shorter bar; on forex, it opens them every four hours from midnight London time.
+Binance also serves `3m`, `2h`, `6h`, `8h`, `12h` and `3d`; `tickerflow.INTERVALS` lists every interval `fetch` accepts. On stocks, yfinance opens `4h` bars at the session open and four hours later, so a US session ends with a shorter bar; on forex, it opens them every four hours from midnight London time. yfinance builds `30m` bars from Yahoo's `15m` bars, and opens monthly bars at midnight on the first of the month, exchange time, which for forex is London time.
 
 ## Caching
 

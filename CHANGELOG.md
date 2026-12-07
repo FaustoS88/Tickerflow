@@ -12,6 +12,7 @@ The project was called `ohlcv-hub` from 2026-02-22 (repository and import name),
 
 ### Added
 - yfinance serves `4h` bars, so `fetch("AAPL", "4h")` and `fetch("EURUSD", "4h")` return bars without an API key. Its stock bars open at the session open and four hours later, and its forex bars every four hours from midnight London time.
+- yfinance serves `30m` and `1M` bars, so `fetch("AAPL", "30m")` and `fetch("EURUSD", "1M")` return bars without an API key. yfinance builds its `30m` bars from Yahoo's `15m` bars, so they reach 59 days back like `15m`. Its monthly bars open at midnight on the first of the month, exchange time (London time for forex).
 
 ### Changed
 - When `FINNHUB_API_KEY` is not set, or Finnhub answers HTTP 403 to a key without candle access, Finnhub's reason in `NoDataError` says that Finnhub candles need a paid plan. It links to Finnhub's pricing page.
