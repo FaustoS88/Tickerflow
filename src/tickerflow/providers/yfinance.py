@@ -17,10 +17,12 @@ _INTERVAL_MAP: dict[str, str] = {
     "1m":  "1m",
     "5m":  "5m",
     "15m": "15m",
+    "30m": "30m",
     "1h":  "1h",
     "4h":  "4h",
     "1d":  "1d",
     "1w":  "1wk",
+    "1M":  "1mo",
 }
 
 # How long each bar is — used to compute the download start date
@@ -28,10 +30,12 @@ _BAR_DURATION: dict[str, datetime.timedelta] = {
     "1m":  datetime.timedelta(minutes=1),
     "5m":  datetime.timedelta(minutes=5),
     "15m": datetime.timedelta(minutes=15),
+    "30m": datetime.timedelta(minutes=30),
     "1h":  datetime.timedelta(hours=1),
     "4h":  datetime.timedelta(hours=4),
     "1d":  datetime.timedelta(days=1),
     "1w":  datetime.timedelta(weeks=1),
+    "1M":  datetime.timedelta(days=31),
 }
 
 # Furthest look-back per intraday request, a day inside Yahoo's limits (yfinance history.py)
@@ -39,6 +43,7 @@ _MAX_LOOKBACK: dict[str, datetime.timedelta] = {
     "1m":  datetime.timedelta(days=7),
     "5m":  datetime.timedelta(days=59),
     "15m": datetime.timedelta(days=59),
+    "30m": datetime.timedelta(days=59),
     "1h":  datetime.timedelta(days=729),
     "4h":  datetime.timedelta(days=729),
 }
@@ -85,6 +90,8 @@ class YFinanceProvider(OHLCVProvider):
 
     Stock 4h bars open at the session open and four hours later, so a US session ends
     with a shorter bar; forex 4h bars open every four hours from midnight London time.
+    yfinance builds 30m bars from Yahoo's 15m bars. Monthly bars open at midnight on the
+    first of the month, exchange time, which for forex is London time.
     """
 
     name = "yfinance"
