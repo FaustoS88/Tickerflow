@@ -128,16 +128,18 @@ def pick(symbol: str) -> list[str]:
     """Return an ordered chain of provider names for *symbol* (no imports).
 
     Routing rules:
-    - Crypto  → binance, okx, coingecko, kraken, kucoin, yfinance
+    - Crypto  → binance, okx, coingecko, kucoin, yfinance
     - Stocks  → yfinance, tiingo, finnhub
     - Intl    → yfinance, finnhub
     - Forex   → yfinance, finnhub
-    - Unknown → all providers
+    - Unknown → every provider but kraken
+
+    Kraken serves only when named in ``providers=``.
     """
     up = symbol.upper()
 
     if _CRYPTO_RE.match(up):
-        return ["binance", "okx", "coingecko", "kraken", "kucoin", "yfinance"]
+        return ["binance", "okx", "coingecko", "kucoin", "yfinance"]
 
     if _STOCK_RE.match(up):
         return ["yfinance", "tiingo", "finnhub"]
@@ -148,7 +150,7 @@ def pick(symbol: str) -> list[str]:
     if _FOREX_RE.match(up):
         return ["yfinance", "finnhub"]
 
-    return ["binance", "okx", "coingecko", "kraken", "kucoin", "yfinance", "tiingo", "finnhub"]
+    return ["binance", "okx", "coingecko", "kucoin", "yfinance", "tiingo", "finnhub"]
 
 
 def _candles_to_dataframe(candles: list[Candle]) -> pd.DataFrame:

@@ -16,6 +16,11 @@ def test_crypto_routes_to_binance_first(symbol: str) -> None:
     assert chain[0] == "binance"
 
 
+def test_default_chains_leave_kraken_out() -> None:
+    assert pick("BTCUSDT") == ["binance", "okx", "coingecko", "kucoin", "yfinance"]
+    assert "kraken" not in pick("BTC-USD")  # matches no pattern
+
+
 def test_crypto_includes_yfinance_fallback() -> None:
     names = pick("BTCUSDT")
     assert "yfinance" in names

@@ -106,15 +106,23 @@ async def test_the_result_names_the_provider_that_served_it(upstream: Upstream) 
     upstream.reply("/binance", status=451)
     candles = await fetch("ETHBTC", "1d", 5)
     df = await fetch_df("ETHBTC", "1d", 5)
-    assert candles.provider == "kraken"
-    assert df.attrs["provider"] == "kraken"
+    assert candles.provider == "kucoin"
+    assert df.attrs["provider"] == "kucoin"
     assert len(df) == 5 and isinstance(df, pd.DataFrame)
+
+
+async def test_kraken_serves_only_when_named(upstream: Upstream) -> None:
+    upstream.reply("/binance", status=451)
+    chained = await fetch("ETHBTC", "1d", 5)
+    named = await fetch("ETHBTC", "1d", 5, providers=["kraken"])
+    assert (chained.provider, named.provider) == ("kucoin", "kraken")
+    assert _hits(upstream, "kraken") == 1
 
 
 async def test_a_range_skips_providers_without_history(upstream: Upstream) -> None:
     upstream.reply("/binance", status=451)
     candles = await fetch("ETHBTC", "4h", start=_OPENS[0], end=_OPENS[3])
-    assert candles.provider == "kucoin"  # CoinGecko serves no ranges, Kraken has no history
+    assert candles.provider == "kucoin"  # CoinGecko serves no ranges
 
 
 async def test_the_deadline_covers_the_whole_chain(upstream: Upstream) -> None:
