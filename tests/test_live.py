@@ -19,6 +19,7 @@ from tickerflow.providers.binance import BinanceProvider
 from tickerflow.providers.coingecko import CoinGeckoProvider
 from tickerflow.providers.kraken import KrakenProvider
 from tickerflow.providers.kucoin import KuCoinProvider
+from tickerflow.providers.okx import OKXProvider
 from tickerflow.providers.yfinance import YFinanceProvider
 
 pytestmark = pytest.mark.skipif(
@@ -52,6 +53,7 @@ def _last_close(candles: list[Candle] | None, max_age: int) -> float:
     ("provider", "interval"),
     [
         (BinanceProvider(), "1d"),
+        (OKXProvider(), "1d"),
         (KrakenProvider(), "1d"),
         (KuCoinProvider(), "1d"),
         (CoinGeckoProvider(), "4h"),
@@ -71,14 +73,16 @@ async def test_fallback_chain_serves_ethbtc_from_the_first_exchange(
     candles = await fetch("ETHBTC", "1d", 5)
     close = _last_close(candles, 2 * _DAY)
     assert 0 < close < 1, f"the chain served ETHBTC at {close}, not a BTC price"
-    # CoinGecko has no 1d bars, so Kraken comes next when Binance turns this runner away
-    blocked = re.search(r"provider binance failed for ETHBTC 1d: HTTP (429|451)", caplog.text)
-    assert candles.provider == ("kraken" if blocked else "binance"), caplog.text
+    # OKX serves when Binance turns this runner away, and Kraken when OKX does too, since CoinGecko has no 1d bars
+    blocked = re.findall(r"provider (binance|okx) failed for ETHBTC 1d: HTTP (?:429|451)", caplog.text)
+    assert candles.provider == next(p for p in ("binance", "okx", "kraken") if p not in blocked), caplog.text
 
 
-@pytest.mark.parametrize("provider", [BinanceProvider(), KuCoinProvider()], ids=lambda p: p.name)
+@pytest.mark.parametrize(
+    "provider", [BinanceProvider(), OKXProvider(), KuCoinProvider()], ids=lambda p: p.name
+)
 async def test_a_date_range_is_paged_back(provider: OHLCVProvider) -> None:
-    # 2,000 hourly bars: two pages or more on both exchanges
+    # 2,000 hourly bars: two pages or more on every exchange
     end = int(time.time()) // 3_600 * 3_600 - 3 * _DAY
     start = end - 2_000 * 3_600
     candles = await _or_skip_if_blocked(

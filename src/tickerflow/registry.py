@@ -32,6 +32,7 @@ _binance: OHLCVProvider | None = None
 _coingecko: OHLCVProvider | None = None
 _kraken: OHLCVProvider | None = None
 _kucoin: OHLCVProvider | None = None
+_okx: OHLCVProvider | None = None
 _yfinance: OHLCVProvider | None = None
 _tiingo: OHLCVProvider | None = None
 _finnhub: OHLCVProvider | None = None
@@ -78,6 +79,14 @@ def _get_kucoin() -> OHLCVProvider:
     return _kucoin
 
 
+def _get_okx() -> OHLCVProvider:
+    global _okx
+    if _okx is None:
+        from tickerflow.providers.okx import OKXProvider
+        _okx = OKXProvider()
+    return _okx
+
+
 def _get_yfinance() -> OHLCVProvider:
     global _yfinance
     if _yfinance is None:
@@ -108,6 +117,7 @@ _FACTORIES = {
     "coingecko": _get_coingecko,
     "kraken": _get_kraken,
     "kucoin": _get_kucoin,
+    "okx": _get_okx,
     "yfinance": _get_yfinance,
     "tiingo": _get_tiingo,
     "finnhub": _get_finnhub,
@@ -118,7 +128,7 @@ def pick(symbol: str) -> list[str]:
     """Return an ordered chain of provider names for *symbol* (no imports).
 
     Routing rules:
-    - Crypto  → binance, coingecko, kraken, kucoin, yfinance
+    - Crypto  → binance, okx, coingecko, kraken, kucoin, yfinance
     - Stocks  → yfinance, tiingo, finnhub
     - Intl    → yfinance, finnhub
     - Forex   → yfinance, finnhub
@@ -127,7 +137,7 @@ def pick(symbol: str) -> list[str]:
     up = symbol.upper()
 
     if _CRYPTO_RE.match(up):
-        return ["binance", "coingecko", "kraken", "kucoin", "yfinance"]
+        return ["binance", "okx", "coingecko", "kraken", "kucoin", "yfinance"]
 
     if _STOCK_RE.match(up):
         return ["yfinance", "tiingo", "finnhub"]
@@ -138,7 +148,7 @@ def pick(symbol: str) -> list[str]:
     if _FOREX_RE.match(up):
         return ["yfinance", "finnhub"]
 
-    return ["binance", "coingecko", "kraken", "kucoin", "yfinance", "tiingo", "finnhub"]
+    return ["binance", "okx", "coingecko", "kraken", "kucoin", "yfinance", "tiingo", "finnhub"]
 
 
 def _candles_to_dataframe(candles: list[Candle]) -> pd.DataFrame:
@@ -198,7 +208,7 @@ async def fetch(
 
     Without *start*, returns the last *limit* bars (100 by default). With *start*,
     returns every bar that opens from *start* up to *end* (default: now); Binance,
-    KuCoin, yfinance and Kraken (its last 720 bars only) serve date ranges.
+    OKX, KuCoin, yfinance and Kraken (its last 720 bars only) serve date ranges.
 
     Args:
         symbol:    Ticker symbol (e.g. ``BTCUSDT``, ``AAPL``, ``EURUSD``, ``WM.TO``).
