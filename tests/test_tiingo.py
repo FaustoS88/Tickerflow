@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import datetime
 from unittest.mock import MagicMock, patch
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from tickerflow.errors import ProviderError
 from tickerflow.models import Candle
 from tickerflow.providers.tiingo import TiingoProvider
+
+_NEW_YORK = ZoneInfo("America/New_York")
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -78,13 +81,13 @@ def test_supports(provider: TiingoProvider, symbol: str, expected: bool) -> None
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_fetch_raises_for_intraday(
+async def test_fetch_has_no_2h_bars(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("TIINGO_API_KEY", "test-key")
-    for interval in ("1m", "5m", "15m", "30m", "1h", "4h"):
-        with pytest.raises(ProviderError, match="1d and 1w bars only"):
-            await provider.fetch("AAPL", interval, 10)
+    with patch("requests.get") as mock_get, pytest.raises(ProviderError, match="no 2h bars"):
+        await provider.fetch("AAPL", "2h", 10)
+    mock_get.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -379,3 +382,196 @@ def test_download_passes_the_exception_on() -> None:
             datetime.datetime(2024, 1, 1, tzinfo=datetime.UTC),
             "key",
         )
+
+
+# ---------------------------------------------------------------------------
+# Intraday bars
+# ---------------------------------------------------------------------------
+
+def _session_opens(day: datetime.date, step: int) -> list[int]:
+    """Bar opens of a weekday's 9:30-16:00 New York session, every *step* seconds."""
+    if day.weekday() >= 5:
+        return []
+    first = int(datetime.datetime.combine(day, datetime.time(9, 30), _NEW_YORK).timestamp())
+    return list(range(first, first + 23_400, step))
+
+
+def _intraday_row(t: int, price: float = 100.0) -> dict:
+    date = datetime.datetime.fromtimestamp(t, datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    return {"date": date, "open": price, "high": price + 0.5, "low": price - 0.5, "close": price + 0.25, "volume": 120}
+
+
+def _price(t: int) -> float:
+    """A price that changes every half hour, so a bar missing its first rows opens at another price."""
+    return float(t // 1_800 % 1_000)
+
+
+def _tiingo(url: str, headers: dict, params: dict, timeout: int) -> MagicMock:
+    """Like Tiingo: the session bars from startDate to endDate, only the newest 10,000 of them."""
+    step = int(params["resampleFreq"].removesuffix("min")) * 60
+    day = datetime.date.fromisoformat(params["startDate"])
+    opens: list[int] = []
+    while day <= datetime.date.fromisoformat(params["endDate"]):
+        opens += _session_opens(day, step)
+        day += datetime.timedelta(days=1)
+    resp = MagicMock(status_code=200)
+    resp.json.return_value = [_intraday_row(t, _price(t)) for t in opens[-10_000:]]
+    return resp
+
+
+@pytest.mark.asyncio
+async def test_fetch_intraday_reads_rows_without_their_volume(
+    provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TIINGO_API_KEY", "test-key")
+    mock_resp = MagicMock(status_code=200)
+    mock_resp.json.return_value = [_intraday_row(1_796_394_600, 349.74)]  # 2026-12-04 14:30 UTC
+    with patch("requests.get", return_value=mock_resp):
+        candles = await provider.fetch("AAPL", "5m", 1)
+
+    assert candles == [Candle(time=1_796_394_600, open=349.74, high=350.24, low=349.24, close=349.99, volume=0.0)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("interval", "freq"),
+    [("1m", "1min"), ("5m", "5min"), ("15m", "15min"), ("30m", "30min"), ("1h", "30min"), ("4h", "30min")],
+)
+async def test_fetch_intraday_asks_the_intraday_endpoint_for_tiingo_bars(
+    provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch, interval: str, freq: str
+) -> None:
+    monkeypatch.setenv("TIINGO_API_KEY", "test-key")
+    with patch("requests.get", side_effect=_tiingo) as mock_get:
+        await provider.fetch("aapl", interval, 5)
+
+    url = mock_get.call_args.args[0]
+    kwargs = mock_get.call_args.kwargs
+    assert url == "https://api.tiingo.com/tiingo/equity/intraday/AAPL/prices"
+    assert kwargs["params"]["resampleFreq"] == freq
+    assert kwargs["headers"]["Authorization"] == "Token test-key"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("day", "interval", "opens"),
+    [
+        (datetime.date(2026, 12, 4), "1h", ["14:30", "15:30", "16:30", "17:30", "18:30", "19:30", "20:30"]),
+        (datetime.date(2026, 7, 6), "1h", ["13:30", "14:30", "15:30", "16:30", "17:30", "18:30", "19:30"]),
+        (datetime.date(2026, 12, 4), "4h", ["14:30", "18:30"]),
+        (datetime.date(2026, 7, 6), "4h", ["13:30", "17:30"]),
+    ],
+)
+async def test_fetch_builds_hour_bars_from_the_session_open(
+    provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch, day: datetime.date, interval: str, opens: list[str]
+) -> None:
+    monkeypatch.setenv("TIINGO_API_KEY", "test-key")
+    mock_resp = MagicMock(status_code=200)
+    prices = [5.0, 9.0, 2.0, 7.0, 3.0, 8.0, 1.0, 6.0, 4.0, 10.0, 0.0, 11.0, 12.0]
+    mock_resp.json.return_value = [
+        _intraday_row(t, p) for t, p in zip(_session_opens(day, 1_800), prices, strict=True)
+    ]
+    with patch("requests.get", return_value=mock_resp):
+        candles = await provider.fetch("AAPL", interval, len(opens))
+
+    assert candles is not None
+    assert [datetime.datetime.fromtimestamp(c.time, datetime.UTC).strftime("%H:%M") for c in candles] == opens
+    # The first bar merges the first 2 or 8 half hours; the session's last half hour closes the last bar
+    halves = prices[: {"1h": 2, "4h": 8}[interval]]
+    first = candles[0]
+    assert (first.open, first.high, first.low, first.close) == (
+        halves[0], max(halves) + 0.5, min(halves) - 0.5, halves[-1] + 0.25
+    )
+    assert candles[-1].close == 12.25
+
+
+@pytest.mark.asyncio
+async def test_fetch_pages_back_past_tiingo_row_cap(
+    provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TIINGO_API_KEY", "test-key")
+    with patch("requests.get", side_effect=_tiingo) as mock_get:
+        candles = await provider.fetch("AAPL", "1m", 12_000)
+
+    today = datetime.datetime.now(datetime.UTC).date()
+    expected: list[int] = []
+    for back in range(120, -1, -1):
+        expected += _session_opens(today - datetime.timedelta(days=back), 60)
+    assert candles is not None
+    assert [c.time for c in candles] == expected[-12_000:]
+    assert mock_get.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_fetch_pages_back_past_tiingo_row_cap_with_whole_4h_bars(
+    provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TIINGO_API_KEY", "test-key")
+    with patch("requests.get", side_effect=_tiingo) as mock_get:
+        candles = await provider.fetch("AAPL", "4h", 2_000)
+
+    assert candles is not None
+    assert len(candles) == 2_000
+    assert mock_get.call_count == 2
+    # A bar cut at the row cap would open with a later half hour's price
+    assert [c.open for c in candles] == [_price(c.time) for c in candles]
+
+
+@pytest.mark.asyncio
+async def test_fetch_range_returns_the_intraday_bars_that_open_inside_it(
+    provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TIINGO_API_KEY", "test-key")
+    days = [datetime.date(2020, 1, 2), datetime.date(2020, 1, 3), datetime.date(2020, 1, 6)]
+    opens = [t for d in days for t in _session_opens(d, 300)]
+    start, end = opens[10], opens[-10]
+    with patch("requests.get", side_effect=_tiingo) as mock_get:
+        candles = await provider.fetch_range("AAPL", "5m", start, end)
+
+    assert candles is not None
+    assert [c.time for c in candles] == opens[10:-10]
+    assert mock_get.call_args_list[0].kwargs["params"]["endDate"] == "2020-01-06"
+
+
+@pytest.mark.asyncio
+async def test_fetch_range_pages_back_past_tiingo_row_cap(
+    provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TIINGO_API_KEY", "test-key")
+    first = datetime.date(2020, 1, 2)
+    opens = [t for back in range(45) for t in _session_opens(first + datetime.timedelta(days=back), 60)]
+    with patch("requests.get", side_effect=_tiingo) as mock_get:
+        candles = await provider.fetch_range("AAPL", "1m", opens[0], opens[-1] + 60)
+
+    assert len(opens) > 10_000
+    assert candles is not None
+    assert [c.time for c in candles] == opens
+    assert mock_get.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_fetch_range_of_daily_bars_raises(
+    provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TIINGO_API_KEY", "test-key")
+    with pytest.raises(ProviderError, match="date ranges of intraday bars only"):
+        await provider.fetch_range("AAPL", "1d", 1_577_836_800, 1_580_515_200)
+
+
+@pytest.mark.asyncio
+async def test_fetch_intraday_raises_on_http_error(
+    provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TIINGO_API_KEY", "test-key")
+    with patch("requests.get", return_value=MagicMock(status_code=404)), pytest.raises(
+        ProviderError, match="HTTP 404"
+    ):
+        await provider.fetch("ZZZZQ", "5m", 5)
+
+
+@pytest.mark.asyncio
+async def test_fetch_intraday_raises_without_api_key(
+    provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("TIINGO_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="TIINGO_API_KEY"):
+        await provider.fetch("AAPL", "5m", 5)
