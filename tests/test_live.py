@@ -1,4 +1,4 @@
-"""Real requests to the keyless providers, run weekly by the Live workflow — set TICKERFLOW_LIVE=1."""
+"""Real requests to the providers, run weekly by the Live workflow — set TICKERFLOW_LIVE=1, and TIINGO_API_KEY for Tiingo."""
 
 from __future__ import annotations
 

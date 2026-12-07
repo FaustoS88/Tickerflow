@@ -23,7 +23,7 @@ pip install -e ".[dev]"
 pytest tests/ -v
 ```
 
-All tests use mocked HTTP responses — no API keys or network access needed. The exception is `tests/test_live.py`, which makes real requests to the providers that need no key and runs only with `TICKERFLOW_LIVE=1`; the Live workflow runs it every Monday and on pull requests that change it.
+All tests use mocked HTTP responses — no API keys or network access needed. The exception is `tests/test_live.py`, which makes real requests to the providers and runs only with `TICKERFLOW_LIVE=1`; its Tiingo tests also need the `tiingo` extra and `TIINGO_API_KEY`. The Live workflow runs it every Monday and on pull requests that change it, with the repository's Tiingo key.
 
 ## Code Style
 
