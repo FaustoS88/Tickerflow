@@ -8,18 +8,18 @@
 Eight providers, six of them without an API key. When one fails, the next serves the bars;<br>
 when none can, the error tells you why for each.
 
-[![CI](https://github.com/FaustoS88/Tickerflow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FaustoS88/Tickerflow/actions/workflows/ci.yml)
+[![CI](https://github.com/FaustoS88/tickerflow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FaustoS88/tickerflow/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/tickerflow?logo=pypi&logoColor=white&style=flat-square)](https://pypi.org/project/tickerflow/)
 [![Python](https://img.shields.io/pypi/pyversions/tickerflow?logo=python&logoColor=white&style=flat-square)](https://pypi.org/project/tickerflow/)
-[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](https://github.com/FaustoS88/Tickerflow/blob/main/LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](https://github.com/FaustoS88/tickerflow/blob/main/LICENSE)
 [![Listed in awesome-systematic-trading](https://img.shields.io/badge/listed_in-awesome--systematic--trading-fc60a8?logo=awesomelists&logoColor=white&style=flat-square)](https://github.com/wangzhe3224/awesome-systematic-trading)
-[![GitHub Stars](https://img.shields.io/github/stars/FaustoS88/Tickerflow?style=social)](https://github.com/FaustoS88/Tickerflow)
+[![GitHub Stars](https://img.shields.io/github/stars/FaustoS88/tickerflow?style=social)](https://github.com/FaustoS88/tickerflow)
 
 **[Quick Start](#quick-start)** · **[What You Get](#what-you-get)** · **[CLI](#cli)** · **[Self-Hosted API](#self-hosted-api)** · **[Providers](#providers)** · **[Intervals](#intervals)** · **[Data Terms](#data-terms)** · **[Examples](#examples)**
 
 <br>
 
-![tickerflow fetching 4h, 15m and 1m bars, drawing a 15m chart and serving them over HTTP](https://raw.githubusercontent.com/FaustoS88/Tickerflow/main/assets/demo.gif)
+![tickerflow fetching 4h, 15m and 1m bars, drawing a 15m chart and serving them over HTTP](https://raw.githubusercontent.com/FaustoS88/tickerflow/main/assets/demo.gif)
 
 </div>
 
@@ -245,7 +245,7 @@ async def fetch_market_data(ctx, symbol: str, interval: str = "1d", limit: int =
     return f"{symbol}: O={last.open:.2f} H={last.high:.2f} L={last.low:.2f} C={last.close:.2f}"
 ```
 
-See [examples/pydantic_ai_agent.py](https://github.com/FaustoS88/Tickerflow/blob/main/examples/pydantic_ai_agent.py) for a complete working agent.
+See [examples/pydantic_ai_agent.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pydantic_ai_agent.py) for a complete working agent.
 
 Requires: `pip install "tickerflow[ai]"`
 
@@ -329,12 +329,12 @@ Bars from Tiingo are not cached, so each call that reaches Tiingo sends it a new
 
 ## Examples
 
-Runnable scripts in [examples/](https://github.com/FaustoS88/Tickerflow/tree/main/examples):
+Runnable scripts in [examples/](https://github.com/FaustoS88/tickerflow/tree/main/examples):
 
-- [basic_fetch.py](https://github.com/FaustoS88/Tickerflow/blob/main/examples/basic_fetch.py): candles for crypto, stocks and forex
-- [multi_provider.py](https://github.com/FaustoS88/Tickerflow/blob/main/examples/multi_provider.py): provider chains and fallback
-- [pandas_output.py](https://github.com/FaustoS88/Tickerflow/blob/main/examples/pandas_output.py): DataFrame output for quick analysis
-- [pydantic_ai_agent.py](https://github.com/FaustoS88/Tickerflow/blob/main/examples/pydantic_ai_agent.py): an AI agent with market data tools
+- [basic_fetch.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/basic_fetch.py): candles for crypto, stocks and forex
+- [multi_provider.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/multi_provider.py): provider chains and fallback
+- [pandas_output.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pandas_output.py): DataFrame output for quick analysis
+- [pydantic_ai_agent.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pydantic_ai_agent.py): an AI agent with market data tools
 
 ## Roadmap
 
@@ -355,7 +355,7 @@ Runnable scripts in [examples/](https://github.com/FaustoS88/Tickerflow/tree/mai
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/FaustoS88/Tickerflow/blob/main/CONTRIBUTING.md) for development setup, how to add providers, and PR guidelines.
+See [CONTRIBUTING.md](https://github.com/FaustoS88/tickerflow/blob/main/CONTRIBUTING.md) for development setup, how to add providers, and PR guidelines.
 
 ## License
 
