@@ -41,7 +41,7 @@ asyncio.run(main())
 - **Intraday and daily bars in one call.** `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1d`, `1w` and `1M` on all three asset classes, and more on Binance and OKX. The [interval table](#intervals) shows which.
 - **No key to start.** Binance, OKX, KuCoin, Kraken, CoinGecko and Yahoo Finance (through yfinance) work out of the box; Tiingo (free key) and Finnhub (paid plan) add a fallback once you install their extra and set their key.
 - **Fallback that explains itself.** The symbol picks the chain: Binance first for crypto, yfinance for stocks and forex. `NoDataError` lists each provider's reason, and every result names the provider that served it.
-- **Date ranges.** `start` and `end` return every bar in between, paged on Binance, OKX and KuCoin.
+- **Date ranges.** `start` and `end` return every bar in between, paged on Binance, OKX, KuCoin and Tiingo.
 - **A CLI, a terminal chart and a local API.** `tickerflow fetch` prints a table, CSV or JSON, `tickerflow chart` draws candles in the terminal, and `tickerflow serve` puts it all behind a FastAPI server on your machine.
 - **Typed, async and cached.** Frozen `Candle` dataclasses or a pandas DataFrame, an in-memory cache with a TTL per interval, and a ready [Pydantic AI](#pydantic-ai-integration) tool.
 
@@ -268,15 +268,16 @@ EURUSD   →  yfinance  →  Finnhub
 | Kraken    | No           | Crypto                | `1m` `5m` `15m` `30m` `1h` `4h` `1d` `1w`  | Last 720 bars                                   |
 | CoinGecko | No           | Crypto                | `4h`, up to 180 bars                       | No                                              |
 | yfinance  | No           | Stocks, forex, crypto | `1m` `5m` `15m` `30m` `1h` `4h` `1d` `1w` `1M` | Yes: `1m` 7 days back, `5m`, `15m` and `30m` 59 days, `1h` and `4h` 729 days |
-| Tiingo    | Yes (free)   | Stocks, ETFs          | `1d` `1w`                                  | No                                              |
+| Tiingo    | Yes (free)   | Stocks, ETFs          | `1m` `5m` `15m` `30m` `1h` `4h` `1d` `1w`  | `1m` to `4h`, paged                             |
 | Finnhub   | Yes (paid)   | Stocks, forex         | `1m` `5m` `15m` `30m` `1h` `1d` `1w`       | No                                              |
 
 Rules worth knowing:
 
-- Without API keys, stocks and forex have one source, yfinance. A free `TIINGO_API_KEY` adds a daily and weekly fallback for stocks, and a paid-plan `FINNHUB_API_KEY` adds one for stocks and forex; Finnhub's free plan serves no candles. Both need their extra installed.
+- Without API keys, stocks and forex have one source, yfinance. A free `TIINGO_API_KEY` adds a fallback for stocks, with intraday date ranges further back than Yahoo's, and a paid-plan `FINNHUB_API_KEY` adds one for stocks and forex; Finnhub's free plan serves no candles. Both need their extra installed.
 - Binance turns some regions away with HTTP 451, GitHub's hosted runners among them; there the next provider in the chain serves the bars.
 - OKX's [API Agreement](https://www.okx.com/help/okx-api-agreement) allows use of its market data only for your own personal, non-commercial trading and account management. For any other use, pass `providers=` without `okx`.
-- CoinGecko bars and yfinance forex bars carry zero volume, and CoinGecko prices stablecoin pairs in USD.
+- Bars whose `provider` is `tiingo` come from [Tiingo](https://www.tiingo.com), whose [developer program](https://www.tiingo.com/documentation/appendix/developers) asks that Tiingo be clearly attributed as the data source.
+- CoinGecko bars, yfinance forex bars and Tiingo intraday bars carry zero volume, and CoinGecko prices stablecoin pairs in USD.
 - Crypto pairs quoted in fiat, such as `BTCEUR`, are read as forex and return no data. A symbol that matches no pattern tries every provider.
 
 ## Intervals
@@ -287,7 +288,7 @@ Rules worth knowing:
 | Stocks      | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
 | Forex       | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
 
-Binance also serves `3m`, `2h`, `6h`, `8h`, `12h` and `3d`, and OKX all of them but `8h`, with `3d` bars that open on other days than Binance's; `tickerflow.INTERVALS` lists every interval `fetch` accepts. On stocks, yfinance opens `4h` bars at the session open and four hours later, so a US session ends with a shorter bar; on forex, it opens them every four hours from midnight London time. yfinance builds `30m` bars from Yahoo's `15m` bars, and opens monthly bars at midnight on the first of the month, exchange time, which for forex is London time.
+Binance also serves `3m`, `2h`, `6h`, `8h`, `12h` and `3d`, and OKX all of them but `8h`, with `3d` bars that open on other days than Binance's; `tickerflow.INTERVALS` lists every interval `fetch` accepts. On stocks, yfinance opens `4h` bars at the session open and four hours later, so a US session ends with a shorter bar; on forex, it opens them every four hours from midnight London time. Tiingo's `1h` and `4h` bars also start at the session open. yfinance builds `30m` bars from Yahoo's `15m` bars, and opens monthly bars at midnight on the first of the month, exchange time, which for forex is London time.
 
 ## Caching
 
