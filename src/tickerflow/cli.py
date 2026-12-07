@@ -39,7 +39,10 @@ def main() -> None:
     "--provider",
     "provider_name",
     default=None,
-    help="Force a specific provider (binance, yfinance, tiingo, finnhub).",
+    help=(
+        "Force a specific provider (binance, okx, coingecko, kraken, kucoin, yfinance, "
+        "tiingo, finnhub)."
+    ),
 )
 @click.option(
     "--csv",

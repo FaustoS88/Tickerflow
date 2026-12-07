@@ -15,7 +15,7 @@ when none can, the error tells you why for each.
 [![Listed in awesome-systematic-trading](https://img.shields.io/badge/listed_in-awesome--systematic--trading-fc60a8?logo=awesomelists&logoColor=white&style=flat-square)](https://github.com/wangzhe3224/awesome-systematic-trading)
 [![GitHub Stars](https://img.shields.io/github/stars/FaustoS88/Tickerflow?style=social)](https://github.com/FaustoS88/Tickerflow)
 
-**[Quick Start](#quick-start)** · **[What You Get](#what-you-get)** · **[CLI](#cli)** · **[Self-Hosted API](#self-hosted-api)** · **[Providers](#providers)** · **[Intervals](#intervals)** · **[Examples](#examples)**
+**[Quick Start](#quick-start)** · **[What You Get](#what-you-get)** · **[CLI](#cli)** · **[Self-Hosted API](#self-hosted-api)** · **[Providers](#providers)** · **[Intervals](#intervals)** · **[Data Terms](#data-terms)** · **[Examples](#examples)**
 
 <br>
 
@@ -54,7 +54,7 @@ tickerflow is for code that needs recent bars and would rather not keep one clie
 - dashboards and notebooks that put crypto, stocks and forex side by side
 - backtests on history from Binance, OKX, KuCoin or Yahoo Finance
 
-It works on bars, from `1m` up. For ticks and order books, use an exchange's WebSocket API or a paid data vendor.
+It works on bars, from `1m` up. For ticks and order books, use an exchange's WebSocket API or a paid data vendor. What you may do with the bars depends on each provider's terms: see [Data Terms](#data-terms).
 
 ## Install
 
@@ -275,7 +275,7 @@ Rules worth knowing:
 
 - Without API keys, stocks and forex have one source, yfinance. A free `TIINGO_API_KEY` adds a fallback for stocks, with intraday date ranges further back than Yahoo's, and a paid-plan `FINNHUB_API_KEY` adds one for stocks and forex; Finnhub's free plan serves no candles. Both need their extra installed.
 - Binance turns some regions away with HTTP 451, GitHub's hosted runners among them; there the next provider in the chain serves the bars.
-- OKX's [API Agreement](https://www.okx.com/help/okx-api-agreement) allows use of its market data only for your own personal, non-commercial trading and account management. For any other use, pass `providers=` without `okx`.
+- [Data Terms](#data-terms) links each provider's terms on market data.
 - Bars whose `provider` is `tiingo` come from [Tiingo](https://www.tiingo.com), whose [developer program](https://www.tiingo.com/documentation/appendix/developers) asks that Tiingo be clearly attributed as the data source.
 - CoinGecko bars, yfinance forex bars and Tiingo intraday bars carry zero volume, and CoinGecko prices stablecoin pairs in USD.
 - Crypto pairs quoted in fiat, such as `BTCEUR`, are read as forex and return no data. A symbol that matches no pattern tries every provider.
@@ -289,6 +289,23 @@ Rules worth knowing:
 | Forex       | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
 
 Binance also serves `3m`, `2h`, `6h`, `8h`, `12h` and `3d`, and OKX all of them but `8h`, with `3d` bars that open on other days than Binance's; `tickerflow.INTERVALS` lists every interval `fetch` accepts. On stocks, yfinance opens `4h` bars at the session open and four hours later, so a US session ends with a shorter bar; on forex, it opens them every four hours from midnight London time. Tiingo's `1h` and `4h` bars also start at the session open. yfinance builds `30m` bars from Yahoo's `15m` bars, and opens monthly bars at midnight on the first of the month, exchange time, which for forex is London time.
+
+## Data Terms
+
+tickerflow fetches the bars from your machine, with your own key where a provider needs one, and each provider's terms govern the data it serves. Several of them allow personal or non-commercial use only, and some limit automated access, storing the data or showing it to others. `providers=` limits the chain to the providers you name.
+
+| Provider  | Terms | On market data |
+|-----------|-------|----------------|
+| Binance   | [Terms of Use](https://www.binance.com/en/terms) | Binance's [API documentation](https://developers.binance.com/en/docs/products/spot/PROD-TERMS-OF-USE) says its products and services are subject to these terms; that page has no terms of its own on market data. |
+| OKX       | [API Agreement](https://www.okx.com/help/okx-api-agreement), §3.2 and §9.4 | Market data, public candles included, only for your own personal, non-commercial trading and account management; no redistribution or display to others without OKX's written consent. |
+| KuCoin    | [Terms of Use](https://www.kucoin.com/legal/terms-of-use), chapter 14 | No copying, distribution or commercial use of the platform's information, and no systematic collection of it into databases, without KuCoin's written consent. |
+| Kraken    | [Terms of Service](https://www.kraken.com/legal/global-terms), §§8–9 ([EEA](https://www.kraken.com/legal/eea-terms), §11) | Use of its content for your own benefit only; no sharing it with third parties and no bots, scripts or other automation; no third-party applications that interact with it without Kraken's prior written consent. |
+| CoinGecko | [API Terms](https://www.coingecko.com/en/api_terms), §4 and §6 | Attribution to CoinGecko ("Powered by Coingecko"), cached data refreshed at least every 24 hours, and no resale or redistribution of access to the API. Its [keyless API](https://docs.coingecko.com/docs/keyless-public-api), the one tickerflow calls, is presented as useful for prototyping, open-source projects and educational use. |
+| yfinance  | Yahoo's [Terms of Service](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html), §2 | No collection of data by automated means without Yahoo's prior permission, and no commercial use; Yahoo Finance's [data disclaimer](https://help.yahoo.com/kb/finance-for-web/SLN2310.html) forbids redistributing its data. [yfinance](https://github.com/ranaroussi/yfinance) says Yahoo's API is "intended for personal use only". |
+| Tiingo    | [Terms of Use](https://www.tiingo.com/tos), §1.6 and §7.3 | Internal use only, and redistribution only with Tiingo's permission; on the free plan the data may not be stored, only held in memory for the operation it was fetched for. Its [developer program](https://www.tiingo.com/documentation/appendix/developers) covers software in which each user sets their own key, with Tiingo credited as the data source. |
+| Finnhub   | [Terms of Service](https://finnhub.io/terms-of-service) | Every plan listed on Finnhub's website is for personal use only unless stated otherwise, and neither the data nor results derived from it may be shared without Finnhub's written approval. |
+
+These are summaries of the texts as read on 7 December 2026; the linked texts are what apply.
 
 ## Caching
 
