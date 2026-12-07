@@ -6,7 +6,7 @@ import logging
 import os
 import re
 import time
-from datetime import datetime
+from datetime import UTC, datetime
 from itertools import pairwise
 from zoneinfo import ZoneInfo
 
@@ -134,3 +134,26 @@ async def test_yfinance_serves_monthly_bars(symbol: str, zone: str) -> None:
     assert _last_close(candles, 35 * _DAY) > 0
     tz = ZoneInfo(zone)
     assert {datetime.fromtimestamp(c.time, tz).strftime("%d %H:%M") for c in candles or []} == {"01 00:00"}
+
+
+_NEEDS_TIINGO = pytest.mark.skipif(not os.environ.get("TIINGO_API_KEY"), reason="needs TIINGO_API_KEY")
+
+
+@_NEEDS_TIINGO
+async def test_tiingo_serves_recent_5m_bars() -> None:
+    from tickerflow.providers.tiingo import TiingoProvider  # needs the tiingo extra
+
+    assert _last_close(await TiingoProvider().fetch("AAPL", "5m", 5), 5 * _DAY) > 0
+
+
+@_NEEDS_TIINGO
+async def test_tiingo_serves_hourly_bars_from_the_session_open() -> None:
+    from tickerflow.providers.tiingo import TiingoProvider  # needs the tiingo extra
+
+    # Older than the 729 days of hourly bars Yahoo serves
+    start = int(datetime(2020, 1, 2, tzinfo=UTC).timestamp())
+    candles = await TiingoProvider().fetch_range("AAPL", "1h", start, start + _DAY)
+    tz = ZoneInfo("America/New_York")
+    assert [datetime.fromtimestamp(c.time, tz).strftime("%H:%M") for c in candles or []] == [
+        "09:30", "10:30", "11:30", "12:30", "13:30", "14:30", "15:30"
+    ]
