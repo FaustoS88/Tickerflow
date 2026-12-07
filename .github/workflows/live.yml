@@ -22,9 +22,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev,tiingo]"
 
-      - name: Real requests to the keyless providers
+      - name: Real requests to the providers
         run: pytest tests/test_live.py -v -rs
         env:
           TICKERFLOW_LIVE: "1"
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
