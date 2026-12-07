@@ -81,8 +81,7 @@ class TiingoProvider(OHLCVProvider):
 
     Daily and weekly bars come from Tiingo's end-of-day endpoint, intraday bars
     (1m to 4h, session hours only) from its intraday endpoint, which also serves
-    date ranges. Intraday volume is left at 0: Tiingo counts only part of the
-    market's trades.
+    date ranges. Intraday volume is left at 0.
 
     An API key is required. If ``TIINGO_API_KEY`` is not set the provider
     raises ``RuntimeError`` at fetch time rather than silently returning empty

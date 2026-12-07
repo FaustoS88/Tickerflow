@@ -290,7 +290,7 @@ async def fetch(
                     "provider %s returned %d candles for %s %s", name, len(result), symbol, interval
                 )
                 served = Candles(result, provider=name)
-                if use_cache:
+                if use_cache and name != "tiingo":  # Tiingo's terms: no reuse after the call
                     cache.set(symbol, interval, limit, Candles(served, provider=name))
                 return served
             reasons[name] = "no data"
