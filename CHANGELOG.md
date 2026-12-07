@@ -10,6 +10,9 @@ The project was called `ohlcv-hub` from 2026-02-22 (repository and import name),
 
 ## [Unreleased]
 
+### Added
+- yfinance serves `4h` bars, so `fetch("AAPL", "4h")` and `fetch("EURUSD", "4h")` return bars without an API key. Its stock bars open at the session open and four hours later, and its forex bars every four hours from midnight London time.
+
 ### Changed
 - When `FINNHUB_API_KEY` is not set, or Finnhub answers HTTP 403 to a key without candle access, Finnhub's reason in `NoDataError` says that Finnhub candles need a paid plan. It links to Finnhub's pricing page.
 - `tickerflow chart` labels intraday charts with bar times in UTC and puts the date below wherever it changes. Daily and longer charts keep their dates.
