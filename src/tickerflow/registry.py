@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import functools
+import importlib
 import logging
 import re
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 
 from tickerflow import cache
@@ -27,16 +29,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# Lazy imports — providers are only loaded when first used
-_binance: OHLCVProvider | None = None
-_coingecko: OHLCVProvider | None = None
-_kraken: OHLCVProvider | None = None
-_kucoin: OHLCVProvider | None = None
-_okx: OHLCVProvider | None = None
-_yfinance: OHLCVProvider | None = None
-_tiingo: OHLCVProvider | None = None
-_finnhub: OHLCVProvider | None = None
-
 _CRYPTO_RE = re.compile(r"^[A-Z]{2,}(USDT|USDC|BTC|ETH|BNB|BUSD|FDUSD)$")
 _STOCK_RE = re.compile(r"^\^?[A-Z]{1,5}$")
 _INTL_STOCK_RE = re.compile(r"^[A-Z0-9]{1,7}\.[A-Z]{1,3}$")
@@ -47,80 +39,22 @@ INTERVALS = ("1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h"
 _DEFAULT_LIMIT = 100
 
 
-def _get_binance() -> OHLCVProvider:
-    global _binance
-    if _binance is None:
-        from tickerflow.providers.binance import BinanceProvider
-        _binance = BinanceProvider()
-    return _binance
+def _lazy(path: str) -> Callable[[], OHLCVProvider]:
+    """A factory that imports and builds the provider at *path* on first use, then reuses it."""
+    module, cls = path.rsplit(".", 1)
+    return functools.cache(lambda: getattr(importlib.import_module(module), cls)())
 
 
-def _get_coingecko() -> OHLCVProvider:
-    global _coingecko
-    if _coingecko is None:
-        from tickerflow.providers.coingecko import CoinGeckoProvider
-        _coingecko = CoinGeckoProvider()
-    return _coingecko
-
-
-def _get_kraken() -> OHLCVProvider:
-    global _kraken
-    if _kraken is None:
-        from tickerflow.providers.kraken import KrakenProvider
-        _kraken = KrakenProvider()
-    return _kraken
-
-
-def _get_kucoin() -> OHLCVProvider:
-    global _kucoin
-    if _kucoin is None:
-        from tickerflow.providers.kucoin import KuCoinProvider
-        _kucoin = KuCoinProvider()
-    return _kucoin
-
-
-def _get_okx() -> OHLCVProvider:
-    global _okx
-    if _okx is None:
-        from tickerflow.providers.okx import OKXProvider
-        _okx = OKXProvider()
-    return _okx
-
-
-def _get_yfinance() -> OHLCVProvider:
-    global _yfinance
-    if _yfinance is None:
-        from tickerflow.providers.yfinance import YFinanceProvider
-        _yfinance = YFinanceProvider()
-    return _yfinance
-
-
-def _get_tiingo() -> OHLCVProvider:
-    global _tiingo
-    if _tiingo is None:
-        from tickerflow.providers.tiingo import TiingoProvider
-        _tiingo = TiingoProvider()
-    return _tiingo
-
-
-def _get_finnhub() -> OHLCVProvider:
-    global _finnhub
-    if _finnhub is None:
-        from tickerflow.providers.finnhub import FinnhubProvider
-        _finnhub = FinnhubProvider()
-    return _finnhub
-
-
-# Lazy factories — providers are constructed on demand
+# Providers are imported and constructed on first use
 _FACTORIES = {
-    "binance": _get_binance,
-    "coingecko": _get_coingecko,
-    "kraken": _get_kraken,
-    "kucoin": _get_kucoin,
-    "okx": _get_okx,
-    "yfinance": _get_yfinance,
-    "tiingo": _get_tiingo,
-    "finnhub": _get_finnhub,
+    "binance": _lazy("tickerflow.providers.binance.BinanceProvider"),
+    "coingecko": _lazy("tickerflow.providers.coingecko.CoinGeckoProvider"),
+    "kraken": _lazy("tickerflow.providers.kraken.KrakenProvider"),
+    "kucoin": _lazy("tickerflow.providers.kucoin.KuCoinProvider"),
+    "okx": _lazy("tickerflow.providers.okx.OKXProvider"),
+    "yfinance": _lazy("tickerflow.providers.yfinance.YFinanceProvider"),
+    "tiingo": _lazy("tickerflow.providers.tiingo.TiingoProvider"),
+    "finnhub": _lazy("tickerflow.providers.finnhub.FinnhubProvider"),
 }
 
 

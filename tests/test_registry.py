@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from tickerflow.registry import pick
+from tickerflow.registry import _FACTORIES, _lazy, pick
 
 # ---------------------------------------------------------------------------
 # Crypto
@@ -94,3 +94,15 @@ def test_yfinance_before_tiingo_for_stocks() -> None:
 def test_yfinance_before_finnhub_for_forex() -> None:
     names = pick("EURUSD")
     assert names.index("yfinance") < names.index("finnhub")
+
+
+# ---------------------------------------------------------------------------
+# Provider factories
+# ---------------------------------------------------------------------------
+
+def test_a_factory_builds_its_provider_once_and_retries_a_failed_import() -> None:
+    assert _FACTORIES["binance"]() is _FACTORIES["binance"]()
+    missing = _lazy("tickerflow.providers.missing.MissingProvider")
+    for _ in range(2):
+        with pytest.raises(ModuleNotFoundError):
+            missing()
