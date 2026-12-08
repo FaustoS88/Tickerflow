@@ -11,12 +11,8 @@ import pytest
 
 from tickerflow.errors import ProviderError
 from tickerflow.models import Candle
-from tickerflow.providers.base import market_window
-from tickerflow.providers.yfinance import (
-    _BAR_DURATION,
-    YFinanceProvider,
-    _to_yf_symbol,
-)
+from tickerflow.providers.base import BAR_SECONDS, market_window
+from tickerflow.providers.yfinance import YFinanceProvider, _to_yf_symbol
 
 
 def _make_df(n: int = 5, freq: str = "D") -> pd.DataFrame:
@@ -91,7 +87,6 @@ def test_supports(provider: YFinanceProvider, symbol: str, expected: bool) -> No
 # fetch() — happy path
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_returns_candles(provider: YFinanceProvider) -> None:
     df = _make_df(5)
     with patch.object(YFinanceProvider, "_download", return_value=df):
@@ -108,7 +103,6 @@ async def test_fetch_returns_candles(provider: YFinanceProvider) -> None:
     assert candle.volume == 1_000_000.0
 
 
-@pytest.mark.asyncio
 async def test_fetch_respects_limit(provider: YFinanceProvider) -> None:
     df = _make_df(10)
     with patch.object(YFinanceProvider, "_download", return_value=df):
@@ -118,7 +112,6 @@ async def test_fetch_respects_limit(provider: YFinanceProvider) -> None:
     assert len(result) == 3
 
 
-@pytest.mark.asyncio
 async def test_fetch_asks_yahoo_for_4h_bars(provider: YFinanceProvider) -> None:
     with patch.object(YFinanceProvider, "_download", return_value=_make_df(10, "4h")) as download:
         result = await provider.fetch("EURUSD", "4h", 5)
@@ -128,7 +121,6 @@ async def test_fetch_asks_yahoo_for_4h_bars(provider: YFinanceProvider) -> None:
     assert [b.time - a.time for a, b in pairwise(result)] == [14_400] * 4
 
 
-@pytest.mark.asyncio
 async def test_fetch_range_of_4h_bars(provider: YFinanceProvider) -> None:
     df = _make_df(10, "4h")
     start, end = int(df.index[2].timestamp()), int(df.index[6].timestamp())
@@ -140,14 +132,12 @@ async def test_fetch_range_of_4h_bars(provider: YFinanceProvider) -> None:
     assert [c.time for c in result] == [int(t.timestamp()) for t in df.index[2:6]]
 
 
-@pytest.mark.asyncio
 async def test_fetch_range_of_4h_bars_stops_at_yahoo_history(provider: YFinanceProvider) -> None:
     start = int(datetime.datetime.now(datetime.UTC).timestamp()) - 800 * 86_400
     with pytest.raises(ProviderError, match="Yahoo serves 4h bars for the last 729 days"):
         await provider.fetch_range("AAPL", "4h", start, start + 10 * 86_400)
 
 
-@pytest.mark.asyncio
 async def test_fetch_asks_yahoo_for_30m_bars(provider: YFinanceProvider) -> None:
     with patch.object(YFinanceProvider, "_download", return_value=_make_df(10, "30min")) as download:
         result = await provider.fetch("EURUSD", "30m", 5)
@@ -157,7 +147,6 @@ async def test_fetch_asks_yahoo_for_30m_bars(provider: YFinanceProvider) -> None
     assert [b.time - a.time for a, b in pairwise(result)] == [1_800] * 4
 
 
-@pytest.mark.asyncio
 async def test_fetch_range_of_30m_bars(provider: YFinanceProvider) -> None:
     df = _make_df(10, "30min")
     start, end = int(df.index[2].timestamp()), int(df.index[6].timestamp())
@@ -169,14 +158,12 @@ async def test_fetch_range_of_30m_bars(provider: YFinanceProvider) -> None:
     assert [c.time for c in result] == [int(t.timestamp()) for t in df.index[2:6]]
 
 
-@pytest.mark.asyncio
 async def test_fetch_range_of_30m_bars_stops_at_yahoo_history(provider: YFinanceProvider) -> None:
     start = int(datetime.datetime.now(datetime.UTC).timestamp()) - 70 * 86_400
     with pytest.raises(ProviderError, match="Yahoo serves 30m bars for the last 59 days"):
         await provider.fetch_range("AAPL", "30m", start, start + 86_400)
 
 
-@pytest.mark.asyncio
 async def test_fetch_asks_yahoo_for_monthly_bars(provider: YFinanceProvider) -> None:
     before = datetime.datetime.now(datetime.UTC)
     with patch.object(YFinanceProvider, "_download", return_value=_make_df(10, "MS")) as download:
@@ -188,7 +175,6 @@ async def test_fetch_asks_yahoo_for_monthly_bars(provider: YFinanceProvider) -> 
     assert len(result) == 3
 
 
-@pytest.mark.asyncio
 async def test_fetch_range_of_monthly_bars(provider: YFinanceProvider) -> None:
     df = _make_df(10, "MS")
     # Starting a day before bar 2 still returns bar 2
@@ -201,7 +187,6 @@ async def test_fetch_range_of_monthly_bars(provider: YFinanceProvider) -> None:
     assert [c.time for c in result] == [int(t.timestamp()) for t in df.index[2:6]]
 
 
-@pytest.mark.asyncio
 async def test_fetch_oldest_first(provider: YFinanceProvider) -> None:
     df = _make_df(5)
     with patch.object(YFinanceProvider, "_download", return_value=df):
@@ -215,20 +200,17 @@ async def test_fetch_oldest_first(provider: YFinanceProvider) -> None:
 # fetch() — error cases
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_raises_for_unsupported_interval(provider: YFinanceProvider) -> None:
     with pytest.raises(ProviderError, match="no 2h bars"):
         await provider.fetch("AAPL", "2h", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_returns_none_when_download_fails(provider: YFinanceProvider) -> None:
     with patch.object(YFinanceProvider, "_download", return_value=None):
         result = await provider.fetch("AAPL", "1d", 10)
     assert result is None
 
 
-@pytest.mark.asyncio
 async def test_fetch_returns_none_on_empty_dataframe(provider: YFinanceProvider) -> None:
     empty_df = pd.DataFrame(columns=["Open", "High", "Low", "Close", "Volume"])
     with patch.object(YFinanceProvider, "_download", return_value=empty_df):
@@ -262,7 +244,7 @@ def _bars(start: datetime.datetime, now: datetime.datetime, per_day: int) -> int
 
 @pytest.mark.parametrize("interval", ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w", "1M"])
 def test_window_holds_limit_bars_on_a_weekday_calendar(interval: str) -> None:
-    bar = _BAR_DURATION[interval]
+    bar = datetime.timedelta(seconds=BAR_SECONDS[interval])
     per_day = max(1, datetime.timedelta(hours=6, minutes=30) // bar)
     monday = datetime.datetime(2026, 11, 2, 13, tzinfo=datetime.UTC)  # before the US open
     for limit in (1, per_day, 30, 100, 1000):
@@ -275,7 +257,6 @@ def test_window_holds_limit_bars_on_a_weekday_calendar(interval: str) -> None:
             assert _bars(now - window, now, per_day) >= limit, (limit, now)
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("interval", ["1m", "5m", "15m", "30m", "1h", "4h"])
 async def test_intraday_window_stays_inside_yahoo_history(
     provider: YFinanceProvider, interval: str

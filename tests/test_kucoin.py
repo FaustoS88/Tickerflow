@@ -71,7 +71,6 @@ def test_supports(provider: KuCoinProvider, symbol: str, expected: bool) -> None
 # fetch() — happy path
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_returns_candles(provider: KuCoinProvider, upstream: Upstream) -> None:
     payload = {"code": "200000", "data": [_ROW]}
 
@@ -90,7 +89,6 @@ async def test_fetch_returns_candles(provider: KuCoinProvider, upstream: Upstrea
     assert candle.volume == 42.5
 
 
-@pytest.mark.asyncio
 async def test_fetch_reverses_order(provider: KuCoinProvider, upstream: Upstream) -> None:
     """KuCoin returns newest-first — provider must reverse to oldest-first."""
     rows = [
@@ -106,7 +104,6 @@ async def test_fetch_reverses_order(provider: KuCoinProvider, upstream: Upstream
     assert result[0].time < result[-1].time
 
 
-@pytest.mark.asyncio
 async def test_fetch_respects_limit(provider: KuCoinProvider, upstream: Upstream) -> None:
     rows = [
         [str(1_700_000_000 + i * 86400), "100.0", "102.0", "105.0", "99.0", "10.0", "1000.0"]
@@ -123,7 +120,6 @@ async def test_fetch_respects_limit(provider: KuCoinProvider, upstream: Upstream
     assert len(result) == 5
 
 
-@pytest.mark.asyncio
 async def test_fetch_all_intervals(provider: KuCoinProvider, upstream: Upstream) -> None:
     payload = {"code": "200000", "data": [_ROW]}
 
@@ -133,7 +129,6 @@ async def test_fetch_all_intervals(provider: KuCoinProvider, upstream: Upstream)
         assert result is not None, f"interval {interval} should return data"
 
 
-@pytest.mark.asyncio
 async def test_fetch_sends_kucoin_symbol_format(
     provider: KuCoinProvider, upstream: Upstream
 ) -> None:
@@ -150,13 +145,11 @@ async def test_fetch_sends_kucoin_symbol_format(
 # fetch() — error cases
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_raises_for_unsupported_interval(provider: KuCoinProvider) -> None:
     with pytest.raises(ProviderError, match="no 3d bars"):
         await provider.fetch("BTCUSDT", "3d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_on_http_error(
     provider: KuCoinProvider, upstream: Upstream
 ) -> None:
@@ -165,7 +158,6 @@ async def test_fetch_raises_on_http_error(
         await provider.fetch("BTCUSDT", "1d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_with_the_api_error_code(
     provider: KuCoinProvider, upstream: Upstream
 ) -> None:
@@ -176,7 +168,6 @@ async def test_fetch_raises_with_the_api_error_code(
         await provider.fetch("BTCUSDT", "1d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_returns_none_on_empty_data(
     provider: KuCoinProvider, upstream: Upstream
 ) -> None:
@@ -188,7 +179,6 @@ async def test_fetch_returns_none_on_empty_data(
     assert result is None
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_on_network_error(
     provider: KuCoinProvider, upstream: Upstream
 ) -> None:
@@ -197,7 +187,6 @@ async def test_fetch_raises_on_network_error(
         await provider.fetch("BTCUSDT", "1d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_skips_malformed_rows(provider: KuCoinProvider, upstream: Upstream) -> None:
     bad_row = ["1700000000"]  # too short
     payload = {"code": "200000", "data": [bad_row, _ROW]}
@@ -210,7 +199,6 @@ async def test_fetch_skips_malformed_rows(provider: KuCoinProvider, upstream: Up
     assert result[0].open == 30000.0
 
 
-@pytest.mark.asyncio
 async def test_fetch_returns_none_when_all_rows_malformed(
     provider: KuCoinProvider, upstream: Upstream
 ) -> None:

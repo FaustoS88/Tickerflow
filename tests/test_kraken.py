@@ -67,7 +67,6 @@ def test_supports(provider: KrakenProvider, symbol: str, expected: bool) -> None
 # fetch() — happy path
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_returns_candles(provider: KrakenProvider, upstream: Upstream) -> None:
     payload = {"error": [], "result": {"XXBTUSDT": [_ROW], "last": 1_700_000_000}}
 
@@ -86,7 +85,6 @@ async def test_fetch_returns_candles(provider: KrakenProvider, upstream: Upstrea
     assert candle.volume == 42.5
 
 
-@pytest.mark.asyncio
 async def test_fetch_respects_limit(provider: KrakenProvider, upstream: Upstream) -> None:
     rows = [
         [1_700_000_000 + i * 86400, "100.0", "105.0", "99.0", "102.0", "101.0", "10.0", 50]
@@ -101,7 +99,6 @@ async def test_fetch_respects_limit(provider: KrakenProvider, upstream: Upstream
     assert len(result) == 3
 
 
-@pytest.mark.asyncio
 async def test_fetch_oldest_first(provider: KrakenProvider, upstream: Upstream) -> None:
     rows = [
         [1_700_000_000 + i * 86400, "100.0", "105.0", "99.0", "102.0", "101.0", "10.0", 50]
@@ -116,7 +113,6 @@ async def test_fetch_oldest_first(provider: KrakenProvider, upstream: Upstream) 
     assert result[0].time < result[-1].time
 
 
-@pytest.mark.asyncio
 async def test_fetch_multiple_intervals(provider: KrakenProvider, upstream: Upstream) -> None:
     row = [1_700_000_000, "100.0", "105.0", "99.0", "102.0", "101.0", "10.0", 50]
 
@@ -131,7 +127,6 @@ async def test_fetch_multiple_intervals(provider: KrakenProvider, upstream: Upst
 # fetch() — error cases
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_raises_for_unsupported_interval(
     provider: KrakenProvider,
 ) -> None:
@@ -139,7 +134,6 @@ async def test_fetch_raises_for_unsupported_interval(
         await provider.fetch("BTCUSDT", "3d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_on_http_error(
     provider: KrakenProvider, upstream: Upstream
 ) -> None:
@@ -148,7 +142,6 @@ async def test_fetch_raises_on_http_error(
         await provider.fetch("BTCUSDT", "1d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_with_the_api_error(
     provider: KrakenProvider, upstream: Upstream
 ) -> None:
@@ -159,7 +152,6 @@ async def test_fetch_raises_with_the_api_error(
         await provider.fetch("BTCUSDT", "1d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_returns_none_on_empty_result(
     provider: KrakenProvider, upstream: Upstream
 ) -> None:
@@ -171,7 +163,6 @@ async def test_fetch_returns_none_on_empty_result(
     assert result is None
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_on_network_error(
     provider: KrakenProvider, upstream: Upstream
 ) -> None:
@@ -180,7 +171,6 @@ async def test_fetch_raises_on_network_error(
         await provider.fetch("BTCUSDT", "1d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_handles_missing_result_key(
     provider: KrakenProvider, upstream: Upstream
 ) -> None:
@@ -192,7 +182,6 @@ async def test_fetch_handles_missing_result_key(
     assert result is None
 
 
-@pytest.mark.asyncio
 async def test_fetch_skips_malformed_rows(provider: KrakenProvider, upstream: Upstream) -> None:
     """Rows missing fields should be skipped, valid rows still returned."""
     good_row = [1_700_000_000, "100.0", "105.0", "99.0", "102.0", "101.0", "10.0", 50]

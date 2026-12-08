@@ -77,7 +77,6 @@ def test_supports(provider: FinnhubProvider, symbol: str, expected: bool) -> Non
 # fetch() — interval guard
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_raises_for_unsupported_interval(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -86,17 +85,15 @@ async def test_fetch_raises_for_unsupported_interval(
         await provider.fetch("AAPL", "4h", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_without_api_key(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="FINNHUB_API_KEY") as err:
+    with pytest.raises(ProviderError, match="FINNHUB_API_KEY") as err:
         await provider.fetch("AAPL", "1d", 10)
     assert "candles need a paid plan: https://finnhub.io/pricing" in str(err.value)
 
 
-@pytest.mark.asyncio
 async def test_fetch_names_the_paid_plan_on_403(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -116,7 +113,6 @@ async def test_fetch_names_the_paid_plan_on_403(
 # fetch() — stock happy path
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_stock_returns_candles(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -134,7 +130,6 @@ async def test_fetch_stock_returns_candles(
     assert all(isinstance(c, Candle) for c in result)
 
 
-@pytest.mark.asyncio
 async def test_fetch_stock_candle_values(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -165,7 +160,6 @@ async def test_fetch_stock_candle_values(
     assert c.volume == 1_000_000.0
 
 
-@pytest.mark.asyncio
 async def test_fetch_stock_respects_limit(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -182,7 +176,6 @@ async def test_fetch_stock_respects_limit(
     assert len(result) == 7
 
 
-@pytest.mark.asyncio
 async def test_fetch_stock_multiple_intervals(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -203,7 +196,6 @@ async def test_fetch_stock_multiple_intervals(
 # fetch() — forex happy path
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_forex_returns_candles(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -220,7 +212,6 @@ async def test_fetch_forex_returns_candles(
     assert len(result) == 3
 
 
-@pytest.mark.asyncio
 async def test_fetch_forex_routes_to_oanda_format(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -237,7 +228,6 @@ async def test_fetch_forex_routes_to_oanda_format(
     assert call_args[0] == "OANDA:EUR_USD"
 
 
-@pytest.mark.asyncio
 async def test_fetch_stock_not_routed_to_forex(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -258,8 +248,7 @@ async def test_fetch_stock_not_routed_to_forex(
 # fetch() — error cases
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
-async def test_fetch_returns_none_when_status_not_ok(
+async def test_fetch_returns_none_on_no_data(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("FINNHUB_API_KEY", "test-key")
@@ -273,7 +262,6 @@ async def test_fetch_returns_none_when_status_not_ok(
     assert result is None
 
 
-@pytest.mark.asyncio
 async def test_fetch_passes_the_client_exception_on(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -288,7 +276,6 @@ async def test_fetch_passes_the_client_exception_on(
         await provider.fetch("AAPL", "1d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_passes_the_forex_exception_on(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -303,7 +290,6 @@ async def test_fetch_passes_the_forex_exception_on(
         await provider.fetch("EURUSD", "1h", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_returns_none_on_none_response(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -371,7 +357,6 @@ def test_parse_returns_most_recent_bars_on_limit() -> None:
     assert result[0].time == 1_700_000_000 + 7 * 86400
 
 
-@pytest.mark.asyncio
 async def test_fetch_masks_the_key_in_the_reason(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:

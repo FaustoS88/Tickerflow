@@ -13,8 +13,8 @@ cd tickerflow
 python -m venv .venv
 source .venv/bin/activate  # or .venv\Scripts\activate on Windows
 
-# Install with all dev dependencies
-pip install -e ".[dev]"
+# Install every extra and the dev tools, as the CI does
+pip install -e ".[dev,all]"
 ```
 
 ## Running Tests
@@ -27,11 +27,10 @@ All tests use mocked HTTP responses — no API keys or network access needed. Th
 
 ## Code Style
 
-We use [ruff](https://docs.astral.sh/ruff/) for linting and formatting:
+We use [ruff](https://docs.astral.sh/ruff/) for linting, as the CI does:
 
 ```bash
-ruff check .
-ruff format .
+ruff check src tests
 ```
 
 Rules:
@@ -48,6 +47,7 @@ The provider architecture makes this straightforward. Here's the pattern:
 ```python
 from __future__ import annotations
 import logging
+from tickerflow.errors import ProviderError
 from tickerflow.models import Candle
 from tickerflow.providers.base import OHLCVProvider
 
@@ -61,16 +61,19 @@ class YourProvider(OHLCVProvider):
         ...
 
     async def fetch(self, symbol: str, interval: str, limit: int) -> list[Candle] | None:
-        # Fetch candles from the API
-        # Return list[Candle] on success, None on failure
+        # Return the last `limit` candles, oldest first, or None when there are none.
+        # Raise ProviderError("<reason>") when the request fails or the interval is not served;
+        # the reason shows up in NoDataError.
         ...
 ```
 
 ### 2. Wire it into the registry
 
 In `src/tickerflow/registry.py`:
-- Add a lazy getter function (`_get_your_provider()`)
+- Add the provider to `_FACTORIES`: `"your_provider": _lazy("tickerflow.providers.your_provider.YourProvider")`
 - Add the provider to the appropriate chain(s) in `pick()`
+
+In `src/tickerflow/cli.py`, add its name to the help of `--provider`.
 
 ### 3. Add tests
 
@@ -87,7 +90,7 @@ If the provider needs no API key, add one real request for it to `tests/test_liv
 
 1. Fork the repo and create a feature branch
 2. Make your changes with tests
-3. Run `pytest tests/ -v` and `ruff check .`
+3. Run `pytest tests/ -v` and `ruff check src tests`
 4. Open a PR with a clear description of what changed and why
 
 ## Good First Issues

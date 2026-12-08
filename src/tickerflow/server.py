@@ -8,6 +8,7 @@ Endpoints:
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
@@ -65,15 +66,5 @@ async def ohlcv(
         "interval": interval,
         "provider": candles.provider,
         "count": len(candles),
-        "candles": [
-            {
-                "time": c.time,
-                "open": c.open,
-                "high": c.high,
-                "low": c.low,
-                "close": c.close,
-                "volume": c.volume,
-            }
-            for c in candles
-        ],
+        "candles": [asdict(c) for c in candles],
     }

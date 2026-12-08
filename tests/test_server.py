@@ -60,6 +60,14 @@ def test_ohlcv_success(client: TestClient, sample_candles: Candles) -> None:
         assert data["provider"] == "kraken"
         assert data["count"] == 2
         assert len(data["candles"]) == 2
+        assert data["candles"][1] == {
+            "time": 1_700_086_400,
+            "open": 105.0,
+            "high": 115.0,
+            "low": 100.0,
+            "close": 112.0,
+            "volume": 1500.0,
+        }
         assert data["candles"][0]["open"] == 100.0
 
 

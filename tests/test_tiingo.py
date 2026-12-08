@@ -80,7 +80,6 @@ def test_supports(provider: TiingoProvider, symbol: str, expected: bool) -> None
 # fetch() — interval guard
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_has_no_2h_bars(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -90,12 +89,11 @@ async def test_fetch_has_no_2h_bars(
     mock_get.assert_not_called()
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_without_api_key(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("TIINGO_API_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="TIINGO_API_KEY"):
+    with pytest.raises(ProviderError, match="TIINGO_API_KEY"):
         await provider.fetch("AAPL", "1d", 10)
 
 
@@ -103,7 +101,6 @@ async def test_fetch_raises_without_api_key(
 # fetch() — happy path
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_daily_returns_candles(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -122,7 +119,6 @@ async def test_fetch_daily_returns_candles(
     assert all(isinstance(c, Candle) for c in result)
 
 
-@pytest.mark.asyncio
 async def test_fetch_weekly_returns_candles(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -140,7 +136,6 @@ async def test_fetch_weekly_returns_candles(
     assert len(result) == 3
 
 
-@pytest.mark.asyncio
 async def test_fetch_uses_adj_fields_when_present(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -163,7 +158,6 @@ async def test_fetch_uses_adj_fields_when_present(
     assert c.volume == 500_000.0
 
 
-@pytest.mark.asyncio
 async def test_fetch_falls_back_to_unadj_fields(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -182,7 +176,6 @@ async def test_fetch_falls_back_to_unadj_fields(
     assert result[0].close == 205.0
 
 
-@pytest.mark.asyncio
 async def test_fetch_respects_limit(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -200,7 +193,6 @@ async def test_fetch_respects_limit(
     assert len(result) == 5
 
 
-@pytest.mark.asyncio
 async def test_fetch_symbol_uppercased_in_url(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -218,7 +210,6 @@ async def test_fetch_symbol_uppercased_in_url(
     assert "aapl" not in called_url
 
 
-@pytest.mark.asyncio
 async def test_fetch_passes_correct_resample_freq(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -235,7 +226,6 @@ async def test_fetch_passes_correct_resample_freq(
     assert params["resampleFreq"] == "weekly"
 
 
-@pytest.mark.asyncio
 async def test_fetch_passes_auth_header(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -256,7 +246,6 @@ async def test_fetch_passes_auth_header(
 # fetch() — error cases
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_raises_on_http_error(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -271,7 +260,6 @@ async def test_fetch_raises_on_http_error(
         await provider.fetch("AAPL", "1d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_passes_the_network_error_on(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -283,7 +271,6 @@ async def test_fetch_passes_the_network_error_on(
         await provider.fetch("AAPL", "1d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_returns_none_on_empty_response(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -299,7 +286,6 @@ async def test_fetch_returns_none_on_empty_response(
     assert result is None
 
 
-@pytest.mark.asyncio
 async def test_fetch_returns_none_when_api_returns_dict(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -316,7 +302,6 @@ async def test_fetch_returns_none_when_api_returns_dict(
     assert result is None
 
 
-@pytest.mark.asyncio
 async def test_fetch_skips_malformed_rows(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -419,7 +404,6 @@ def _tiingo(url: str, headers: dict, params: dict, timeout: int) -> MagicMock:
     return resp
 
 
-@pytest.mark.asyncio
 async def test_fetch_intraday_reads_rows_without_their_volume(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -432,7 +416,6 @@ async def test_fetch_intraday_reads_rows_without_their_volume(
     assert candles == [Candle(time=1_796_394_600, open=349.74, high=350.24, low=349.24, close=349.99, volume=0.0)]
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("interval", "freq"),
     [("1m", "1min"), ("5m", "5min"), ("15m", "15min"), ("30m", "30min"), ("1h", "30min"), ("4h", "30min")],
@@ -451,7 +434,6 @@ async def test_fetch_intraday_asks_the_intraday_endpoint_for_tiingo_bars(
     assert kwargs["headers"]["Authorization"] == "Token test-key"
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("day", "interval", "opens"),
     [
@@ -484,7 +466,6 @@ async def test_fetch_builds_hour_bars_from_the_session_open(
     assert candles[-1].close == 12.25
 
 
-@pytest.mark.asyncio
 async def test_fetch_pages_back_past_tiingo_row_cap(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -501,7 +482,6 @@ async def test_fetch_pages_back_past_tiingo_row_cap(
     assert mock_get.call_count == 2
 
 
-@pytest.mark.asyncio
 async def test_fetch_pages_back_past_tiingo_row_cap_with_whole_4h_bars(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -516,7 +496,6 @@ async def test_fetch_pages_back_past_tiingo_row_cap_with_whole_4h_bars(
     assert [c.open for c in candles] == [_price(c.time) for c in candles]
 
 
-@pytest.mark.asyncio
 async def test_fetch_range_returns_the_intraday_bars_that_open_inside_it(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -532,7 +511,6 @@ async def test_fetch_range_returns_the_intraday_bars_that_open_inside_it(
     assert mock_get.call_args_list[0].kwargs["params"]["endDate"] == "2020-01-06"
 
 
-@pytest.mark.asyncio
 async def test_fetch_range_pages_back_past_tiingo_row_cap(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -548,7 +526,6 @@ async def test_fetch_range_pages_back_past_tiingo_row_cap(
     assert mock_get.call_count == 2
 
 
-@pytest.mark.asyncio
 async def test_fetch_range_of_daily_bars_raises(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -557,7 +534,6 @@ async def test_fetch_range_of_daily_bars_raises(
         await provider.fetch_range("AAPL", "1d", 1_577_836_800, 1_580_515_200)
 
 
-@pytest.mark.asyncio
 async def test_fetch_intraday_raises_on_http_error(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -568,10 +544,9 @@ async def test_fetch_intraday_raises_on_http_error(
         await provider.fetch("ZZZZQ", "5m", 5)
 
 
-@pytest.mark.asyncio
 async def test_fetch_intraday_raises_without_api_key(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("TIINGO_API_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="TIINGO_API_KEY"):
+    with pytest.raises(ProviderError, match="TIINGO_API_KEY"):
         await provider.fetch("AAPL", "5m", 5)

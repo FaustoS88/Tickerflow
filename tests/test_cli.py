@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from unittest.mock import AsyncMock, patch
 
 import click
@@ -56,6 +57,20 @@ def test_fetch_csv_output(runner: CliRunner) -> None:
     assert len(lines) == 3  # header + 2 rows
 
 
+def test_fetch_json_output(runner: CliRunner) -> None:
+    with patch("tickerflow.cli._registry_fetch", new_callable=AsyncMock, return_value=_candles(2)):
+        result = runner.invoke(main, ["fetch", "BTCUSDT", "1d", "2", "--json"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)[1] == {
+        "time": 1_700_086_400,
+        "open": 30_001.0,
+        "high": 30_501.0,
+        "low": 29_801.0,
+        "close": 30_201.0,
+        "volume": 101.5,
+    }
+
+
 # ---------------------------------------------------------------------------
 # --provider flag
 # ---------------------------------------------------------------------------
@@ -82,10 +97,6 @@ def test_help_lists_every_interval(command: click.Command) -> None:
 
 
 def test_fetch_with_invalid_provider(runner: CliRunner) -> None:
-    mock_provider = AsyncMock()
-    mock_provider.name = "binance"
-    mock_provider.supports.return_value = True
-
     with patch("tickerflow.cli.pick", return_value=["binance"]):
         result = runner.invoke(main, ["fetch", "BTCUSDT", "1d", "2", "--provider", "nonexistent"])
     assert result.exit_code != 0

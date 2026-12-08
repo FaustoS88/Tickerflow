@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from tickerflow.registry import pick
+from tickerflow.registry import _FACTORIES, _lazy, pick
 
 # ---------------------------------------------------------------------------
 # Crypto
@@ -19,11 +19,6 @@ def test_crypto_routes_to_binance_first(symbol: str) -> None:
 def test_default_chains_include_kraken() -> None:
     assert pick("BTCUSDT") == ["binance", "okx", "coingecko", "kraken", "kucoin", "yfinance"]
     assert "kraken" in pick("BTC-USD")  # matches no pattern
-
-
-def test_crypto_includes_yfinance_fallback() -> None:
-    names = pick("BTCUSDT")
-    assert "yfinance" in names
 
 
 # ---------------------------------------------------------------------------
@@ -81,11 +76,6 @@ def test_forex_chain_includes_finnhub() -> None:
 # Chain ordering — market-class providers come before fallbacks
 # ---------------------------------------------------------------------------
 
-def test_binance_before_yfinance_for_crypto() -> None:
-    names = pick("BTCUSDT")
-    assert names.index("binance") < names.index("yfinance")
-
-
 def test_yfinance_before_tiingo_for_stocks() -> None:
     names = pick("AAPL")
     assert names.index("yfinance") < names.index("tiingo")
@@ -94,3 +84,20 @@ def test_yfinance_before_tiingo_for_stocks() -> None:
 def test_yfinance_before_finnhub_for_forex() -> None:
     names = pick("EURUSD")
     assert names.index("yfinance") < names.index("finnhub")
+
+
+# ---------------------------------------------------------------------------
+# Provider factories
+# ---------------------------------------------------------------------------
+
+def test_a_factory_builds_its_provider_once_and_retries_a_failed_import() -> None:
+    assert _FACTORIES["binance"]() is _FACTORIES["binance"]()
+    missing = _lazy("tickerflow.providers.missing.MissingProvider")
+    for _ in range(2):
+        with pytest.raises(ModuleNotFoundError):
+            missing()
+
+
+def test_every_factory_builds_the_provider_it_names() -> None:
+    for name, factory in _FACTORIES.items():
+        assert factory().name == name

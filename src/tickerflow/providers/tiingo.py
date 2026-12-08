@@ -9,14 +9,20 @@ from __future__ import annotations
 import asyncio
 import datetime
 import os
-import re
 from zoneinfo import ZoneInfo
 
 import requests
 
 from tickerflow.errors import ProviderError
 from tickerflow.models import Candle
-from tickerflow.providers.base import OHLCVProvider, market_window, paginate
+from tickerflow.providers.base import (
+    BAR_SECONDS,
+    INTL_STOCK_RE,
+    STOCK_RE,
+    OHLCVProvider,
+    market_window,
+    paginate,
+)
 
 _BASE_URL = "https://api.tiingo.com/tiingo/daily"
 _INTRADAY_URL = "https://api.tiingo.com/tiingo/equity/intraday"
@@ -26,35 +32,26 @@ _RESAMPLE: dict[str, str] = {
     "1w": "weekly",
 }
 
-_BAR_DURATION: dict[str, datetime.timedelta] = {
-    "1d": datetime.timedelta(days=1),
-    "1w": datetime.timedelta(weeks=1),
-}
-
-# The Tiingo bar each interval asks for, and the interval's length in seconds. Tiingo's hour
-# bars open on the clock hour and leave out the start of the session, so 1h and 4h merge 30min bars
-_INTRADAY: dict[str, tuple[str, int]] = {
-    "1m":  ("1min", 60),
-    "5m":  ("5min", 300),
-    "15m": ("15min", 900),
-    "30m": ("30min", 1_800),
-    "1h":  ("30min", 3_600),
-    "4h":  ("30min", 14_400),
+# The Tiingo bar each interval asks for. Tiingo's hour bars open on the clock hour and leave
+# out the start of the session, so 1h and 4h merge 30min bars
+_INTRADAY: dict[str, str] = {
+    "1m":  "1min",
+    "5m":  "5min",
+    "15m": "15min",
+    "30m": "30min",
+    "1h":  "30min",
+    "4h":  "30min",
 }
 
 #: Most rows one Tiingo request returns; past it, Tiingo keeps the newest
 _MAX_ROWS = 10_000
 _NEW_YORK = ZoneInfo("America/New_York")
 
-# Tiingo covers US-listed stocks and ETFs: 1-5 uppercase letters, or exchange-suffixed
-_STOCK_RE     = re.compile(r"^\^?[A-Z]{1,5}$")
-_INTL_STOCK_RE = re.compile(r"^[A-Z0-9]{1,7}\.[A-Z]{1,3}$")
-
 
 def _api_key() -> str:
     api_key = os.getenv("TIINGO_API_KEY")
     if not api_key:
-        raise RuntimeError(
+        raise ProviderError(
             "TIINGO_API_KEY environment variable is not set. "
             "Get a free key at https://www.tiingo.com/account/api/token"
         )
@@ -84,7 +81,7 @@ class TiingoProvider(OHLCVProvider):
     date ranges. Intraday volume is left at 0.
 
     An API key is required. If ``TIINGO_API_KEY`` is not set the provider
-    raises ``RuntimeError`` at fetch time rather than silently returning empty
+    raises ``ProviderError`` at fetch time rather than silently returning empty
     data, so the caller knows the root cause immediately.
     """
 
@@ -92,7 +89,7 @@ class TiingoProvider(OHLCVProvider):
 
     def supports(self, symbol: str) -> bool:
         up = symbol.upper()
-        return bool(_STOCK_RE.match(up) or _INTL_STOCK_RE.match(up))
+        return bool(STOCK_RE.match(up) or INTL_STOCK_RE.match(up))
 
     async def fetch(
         self,
@@ -109,7 +106,8 @@ class TiingoProvider(OHLCVProvider):
             raise ProviderError(f"no {interval} bars")
 
         api_key = _api_key()
-        start = datetime.datetime.now(datetime.UTC) - market_window(_BAR_DURATION[interval], limit)
+        bar = datetime.timedelta(seconds=BAR_SECONDS[interval])
+        start = datetime.datetime.now(datetime.UTC) - market_window(bar, limit)
 
         ticker = symbol.upper()
         rows = await asyncio.to_thread(
@@ -159,7 +157,7 @@ class TiingoProvider(OHLCVProvider):
         limit: int | None = None,
         start: int | None = None,
     ) -> list[Candle]:
-        freq, bar = _INTRADAY[interval]
+        freq, bar = _INTRADAY[interval], BAR_SECONDS[interval]
         step = int(freq.removesuffix("min")) * 60
         if start is not None and end is not None:
             span = datetime.timedelta(seconds=end - start)

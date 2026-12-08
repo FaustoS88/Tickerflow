@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import math
+import re
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
 
@@ -11,6 +12,32 @@ import aiohttp
 
 from tickerflow.errors import ProviderError
 from tickerflow.models import Candle
+
+#: Symbol shapes the registry routes on; OKX and Kraken accept fewer quote currencies
+#: and keep their own
+CRYPTO_RE = re.compile(r"^[A-Z]{2,}(USDT|USDC|BTC|ETH|BNB|BUSD|FDUSD)$")
+STOCK_RE = re.compile(r"^\^?[A-Z]{1,5}$")
+INTL_STOCK_RE = re.compile(r"^[A-Z0-9]{1,7}\.[A-Z]{1,3}$")
+FOREX_RE = re.compile(r"^[A-Z]{6}$")
+
+#: Every interval tickerflow knows and its bar length in seconds, a month counted as 31 days
+BAR_SECONDS = {
+    "1m": 60,
+    "3m": 180,
+    "5m": 300,
+    "15m": 900,
+    "30m": 1_800,
+    "1h": 3_600,
+    "2h": 7_200,
+    "4h": 14_400,
+    "6h": 21_600,
+    "8h": 28_800,
+    "12h": 43_200,
+    "1d": 86_400,
+    "3d": 259_200,
+    "1w": 604_800,
+    "1M": 2_678_400,
+}
 
 #: One timeout for every aiohttp provider, so a silent upstream hands over to the next one fast.
 HTTP_TIMEOUT = aiohttp.ClientTimeout(total=10)

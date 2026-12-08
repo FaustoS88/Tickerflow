@@ -4,13 +4,20 @@ from __future__ import annotations
 
 import asyncio
 import datetime
-import re
 
 import yfinance as yf
 
 from tickerflow.errors import ProviderError
 from tickerflow.models import Candle
-from tickerflow.providers.base import OHLCVProvider, market_window
+from tickerflow.providers.base import (
+    BAR_SECONDS,
+    CRYPTO_RE,
+    FOREX_RE,
+    INTL_STOCK_RE,
+    STOCK_RE,
+    OHLCVProvider,
+    market_window,
+)
 
 # tickerflow interval → yfinance interval
 _INTERVAL_MAP: dict[str, str] = {
@@ -25,19 +32,6 @@ _INTERVAL_MAP: dict[str, str] = {
     "1M":  "1mo",
 }
 
-# How long each bar is — used to compute the download start date
-_BAR_DURATION: dict[str, datetime.timedelta] = {
-    "1m":  datetime.timedelta(minutes=1),
-    "5m":  datetime.timedelta(minutes=5),
-    "15m": datetime.timedelta(minutes=15),
-    "30m": datetime.timedelta(minutes=30),
-    "1h":  datetime.timedelta(hours=1),
-    "4h":  datetime.timedelta(hours=4),
-    "1d":  datetime.timedelta(days=1),
-    "1w":  datetime.timedelta(weeks=1),
-    "1M":  datetime.timedelta(days=31),
-}
-
 # Furthest look-back per intraday request, a day inside Yahoo's limits (yfinance history.py)
 _MAX_LOOKBACK: dict[str, datetime.timedelta] = {
     "1m":  datetime.timedelta(days=7),
@@ -47,11 +41,6 @@ _MAX_LOOKBACK: dict[str, datetime.timedelta] = {
     "1h":  datetime.timedelta(days=729),
     "4h":  datetime.timedelta(days=729),
 }
-
-_CRYPTO_RE    = re.compile(r"^[A-Z]{2,}(USDT|USDC|BTC|ETH|BNB|BUSD|FDUSD)$")
-_FOREX_RE     = re.compile(r"^[A-Z]{6}$")
-_STOCK_RE     = re.compile(r"^\^?[A-Z]{1,5}$")
-_INTL_STOCK_RE = re.compile(r"^[A-Z0-9]{1,7}\.[A-Z]{1,3}$")
 
 
 def _to_yf_symbol(symbol: str) -> str:
@@ -75,7 +64,7 @@ def _to_yf_symbol(symbol: str) -> str:
             return f"{base}-{yf_quote}"
 
     # Forex — yfinance expects the six-letter pair followed by =X
-    if _FOREX_RE.match(up):
+    if FOREX_RE.match(up):
         return f"{up}=X"
 
     return up
@@ -99,10 +88,10 @@ class YFinanceProvider(OHLCVProvider):
     def supports(self, symbol: str) -> bool:
         up = symbol.upper()
         return bool(
-            _CRYPTO_RE.match(up)
-            or _FOREX_RE.match(up)
-            or _STOCK_RE.match(up)
-            or _INTL_STOCK_RE.match(up)
+            CRYPTO_RE.match(up)
+            or FOREX_RE.match(up)
+            or STOCK_RE.match(up)
+            or INTL_STOCK_RE.match(up)
         )
 
     async def fetch(
@@ -112,7 +101,7 @@ class YFinanceProvider(OHLCVProvider):
         limit: int,
     ) -> list[Candle] | None:
         yf_interval = _yf_interval(interval)
-        window = market_window(_BAR_DURATION[interval], limit)
+        window = market_window(datetime.timedelta(seconds=BAR_SECONDS[interval]), limit)
         window = min(window, _MAX_LOOKBACK.get(interval, window))
         start = datetime.datetime.now(datetime.UTC) - window
 
