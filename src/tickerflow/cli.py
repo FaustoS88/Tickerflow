@@ -70,7 +70,7 @@ def fetch(
     """Fetch OHLCV candles for SYMBOL.
 
     SYMBOL   Ticker symbol — e.g. BTCUSDT, AAPL, EURUSD, RY.TO\n
-    INTERVAL Bar size      — 1m 5m 15m 1h 4h 1d 1w  (default: 1d)\n
+    INTERVAL Bar size      — 1m 3m 5m 15m 30m 1h 2h 4h 6h 8h 12h 1d 3d 1w 1M  (default: 1d)\n
     LIMIT    Number of bars to return              (default: 100)
     """
     asyncio.run(_run_fetch(symbol.upper(), interval, limit, provider_name, output_csv, output_json))
@@ -143,7 +143,7 @@ def chart(symbol: str, interval: str, limit: int, no_color: bool) -> None:
     """Render a terminal chart for SYMBOL.
 
     SYMBOL   Ticker symbol — e.g. BTCUSDT, AAPL, EURUSD\n
-    INTERVAL Bar size      — 1m 5m 15m 1h 4h 1d 1w  (default: 1d)\n
+    INTERVAL Bar size      — 1m 3m 5m 15m 30m 1h 2h 4h 6h 8h 12h 1d 3d 1w 1M  (default: 1d)\n
     LIMIT    Number of bars to chart               (default: 30)
     """
     asyncio.run(_run_chart(symbol.upper(), interval, limit, no_color=no_color))
