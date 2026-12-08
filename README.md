@@ -43,7 +43,7 @@ asyncio.run(main())
 - **Fallback that explains itself.** The symbol picks the chain: Binance first for crypto, yfinance for stocks and forex. `NoDataError` lists each provider's reason, and every result names the provider that served it.
 - **Date ranges.** `start` and `end` return every bar in between, paged on Binance, OKX, KuCoin and Tiingo.
 - **A CLI, a terminal chart and a local API.** `tickerflow fetch` prints a table, CSV or JSON, `tickerflow chart` draws candles in the terminal, and `tickerflow serve` puts it all behind a FastAPI server on your machine.
-- **Typed, async and cached.** Frozen `Candle` dataclasses or a pandas DataFrame, an in-memory cache with a TTL per interval, and a ready [Pydantic AI](#pydantic-ai-integration) tool.
+- **Typed, async and cached.** Frozen `Candle` dataclasses or a pandas DataFrame, an in-memory cache with a TTL per interval, and a [Pydantic AI](#pydantic-ai-integration) agent example.
 
 ## Who It Is For
 
@@ -235,8 +235,9 @@ from tickerflow import NoDataError, fetch
 
 agent = Agent("openai:gpt-4o", instructions="You are a market analyst.")
 
-@agent.tool
-async def fetch_market_data(ctx, symbol: str, interval: str = "1d", limit: int = 30) -> str:
+@agent.tool_plain
+async def fetch_market_data(symbol: str, interval: str = "1d", limit: int = 30) -> str:
+    """Fetch OHLCV bars for a crypto, stock or forex ticker."""
     try:
         candles = await fetch(symbol, interval=interval, limit=limit)
     except (NoDataError, ValueError) as e:
