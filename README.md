@@ -28,7 +28,7 @@ import asyncio
 from tickerflow import fetch
 
 async def main():
-    btc = await fetch("BTCUSDT", "15m")   # crypto → Binance → OKX → CoinGecko → KuCoin → yfinance
+    btc = await fetch("BTCUSDT", "15m")   # crypto → Binance → OKX → CoinGecko → Kraken → KuCoin → yfinance
     aapl = await fetch("AAPL", "5m")      # stocks → yfinance → Tiingo → Finnhub
     eur = await fetch("EURUSD", "1h")     # forex  → yfinance → Finnhub
     print(btc.provider, btc[-1].close, aapl[-1].close, eur[-1].close)
@@ -39,7 +39,7 @@ asyncio.run(main())
 ## What You Get
 
 - **Intraday and daily bars in one call.** `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1d`, `1w` and `1M` on all three asset classes, and more on Binance and OKX. The [interval table](#intervals) shows which.
-- **No key to start.** Binance, OKX, KuCoin, CoinGecko and Yahoo Finance (through yfinance) work out of the box, and Kraken does when you name it; Tiingo (free key) and Finnhub (paid plan) add a fallback once you install their extra and set their key.
+- **No key to start.** Binance, OKX, KuCoin, Kraken, CoinGecko and Yahoo Finance (through yfinance) work out of the box; Tiingo (free key) and Finnhub (paid plan) add a fallback once you install their extra and set their key.
 - **Fallback that explains itself.** The symbol picks the chain: Binance first for crypto, yfinance for stocks and forex. `NoDataError` lists each provider's reason, and every result names the provider that served it.
 - **Date ranges.** `start` and `end` return every bar in between, paged on Binance, OKX, KuCoin and Tiingo.
 - **A CLI, a terminal chart and a local API.** `tickerflow fetch` prints a table, CSV or JSON, `tickerflow chart` draws candles in the terminal, and `tickerflow serve` puts it all behind a FastAPI server on your machine.
@@ -255,7 +255,7 @@ Requires: `pip install "tickerflow[ai]"`
 The symbol decides the asset class and the chain:
 
 ```
-BTCUSDT  →  Binance  →  OKX  →  CoinGecko  →  KuCoin  →  yfinance
+BTCUSDT  →  Binance  →  OKX  →  CoinGecko  →  Kraken  →  KuCoin  →  yfinance
 AAPL     →  yfinance  →  Tiingo  →  Finnhub
 RY.TO    →  yfinance  →  Finnhub
 EURUSD   →  yfinance  →  Finnhub
@@ -279,8 +279,8 @@ Rules worth knowing:
 - [Data Terms](#data-terms) links each provider's terms on market data.
 - Bars whose `provider` is `tiingo` come from [Tiingo](https://www.tiingo.com), whose [developer program](https://www.tiingo.com/documentation/appendix/developers) asks that Tiingo be clearly attributed as the data source.
 - CoinGecko bars, yfinance forex bars and Tiingo intraday bars carry zero volume, and CoinGecko prices stablecoin pairs in USD.
-- Crypto pairs quoted in fiat, such as `BTCEUR`, are read as forex and return no data. A symbol that matches no pattern tries every provider but Kraken.
-- Kraken is in no chain: it serves when named, with `providers=["kraken"]` or `--provider kraken`. Its [Terms of Service](https://www.kraken.com/legal/global-terms), §9, require written consent before a third-party application interacts with its content.
+- Crypto pairs quoted in fiat, such as `BTCEUR`, are read as forex and return no data. A symbol that matches no pattern tries every provider.
+- Bars whose `provider` is `kraken` come from [Kraken](https://www.kraken.com), which prefers to be credited, typically as "Market Data: Kraken".
 
 ## Intervals
 
@@ -301,7 +301,7 @@ tickerflow fetches the bars from your machine, with your own key where a provide
 | Binance   | [Terms of Use](https://www.binance.com/en/terms) | Binance's [API documentation](https://developers.binance.com/en/docs/products/spot/PROD-TERMS-OF-USE) says its products and services are subject to these terms; that page has no terms of its own on market data. |
 | OKX       | [API Agreement](https://www.okx.com/help/okx-api-agreement), §3.2 and §9.4 | Market data, public candles included, only for your own personal, non-commercial trading and account management; no redistribution or display to others without OKX's written consent. |
 | KuCoin    | [Terms of Use](https://www.kucoin.com/legal/terms-of-use), chapter 14 | No copying, distribution or commercial use of the platform's information, and no systematic collection of it into databases, without KuCoin's written consent. |
-| Kraken    | [Terms of Service](https://www.kraken.com/legal/global-terms), §§8–9 ([EEA](https://www.kraken.com/legal/eea-terms), §11) | Use of its content for your own benefit only; no sharing it with third parties and no bots, scripts or other automation; no third-party applications that interact with it without Kraken's prior written consent. |
+| Kraken    | [Terms of Service](https://www.kraken.com/legal/global-terms), §§8–9 ([EEA](https://www.kraken.com/legal/eea-terms), §11) | Use of its content for your own benefit only; no sharing it with third parties and no bots, scripts or other automation; no third-party applications that interact with it without Kraken's prior written consent. Asked about tickerflow by email in December 2026, Kraken's market data team answered that software that interacts with its API needs no license or written approval, and that its market data may be collected programmatically as long as it stays for your own benefit: not sold, redistributed, published as a data service or made available to third parties. |
 | CoinGecko | [API Terms](https://www.coingecko.com/en/api_terms), §4 and §6 | Attribution to CoinGecko ("Powered by Coingecko"), cached data refreshed at least every 24 hours, and no resale or redistribution of access to the API. Its [keyless API](https://docs.coingecko.com/docs/keyless-public-api), the one tickerflow calls, is presented as useful for prototyping, open-source projects and educational use. |
 | yfinance  | Yahoo's [Terms of Service](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html), §2 | No collection of data by automated means without Yahoo's prior permission, and no commercial use; Yahoo Finance's [data disclaimer](https://help.yahoo.com/kb/finance-for-web/SLN2310.html) forbids redistributing its data. [yfinance](https://github.com/ranaroussi/yfinance) says Yahoo's API is "intended for personal use only". |
 | Tiingo    | [Terms of Use](https://www.tiingo.com/tos), §1.6 and §7.3 | Internal use only, and redistribution only with Tiingo's permission; on the free plan the data may not be stored, only held in memory for the operation it was fetched for. Its [developer program](https://www.tiingo.com/documentation/appendix/developers) covers software in which each user sets their own key, with Tiingo credited as the data source. |
