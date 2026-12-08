@@ -16,6 +16,7 @@ The project was called `ohlcv-hub` from 2026-02-22 (repository and import name),
 
 ### Fixed
 - The local API server (`tickerflow serve`) accepts every interval `fetch` accepts, `30m` and `1M` among them. The cache keeps each interval's bars for a TTL that fits its length, 24 hours for `1M` and 12 hours for `3d`, and the help of `tickerflow fetch` and `tickerflow chart` lists every interval.
+- The Pydantic AI example runs on `openrouter:google/gemini-3.8-flash`. OpenRouter does not serve `google/gemini-2.5-flash`, the model of the 0.4.0 example.
 
 ## [0.4.0] — 2026-12-07
 
