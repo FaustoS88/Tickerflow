@@ -64,6 +64,8 @@ async def test_fetch_reads_rows_newest_first(provider: OKXProvider, upstream: Up
 @pytest.mark.parametrize(
     ("interval", "bar"),
     [
+        ("1s", "1s"),
+        ("30s", "30s"),
         ("1m", "1m"),
         ("1h", "1H"),
         ("2h", "2H"),
