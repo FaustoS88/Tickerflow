@@ -151,7 +151,7 @@ async def test_no_supporting_provider_is_said_plainly() -> None:
 @pytest.mark.parametrize(
     ("call", "message"),
     [
-        (lambda: fetch("ETHBTC", "1D"), "interval '1D' is not one of 1m, 3m"),
+        (lambda: fetch("ETHBTC", "1D"), "interval '1D' is not one of 1s, 5s"),
         (lambda: fetch("ETHBTC", "1d", 0), "limit must be at least 1, got 0"),
         (lambda: fetch("ETHBTC", "1d", 5, start=_T0), "pass limit or start, not both"),
         (lambda: fetch("ETHBTC", "1d", end=_T0), "end needs start"),

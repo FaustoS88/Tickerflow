@@ -22,6 +22,10 @@ FOREX_RE = re.compile(r"^[A-Z]{6}$")
 
 #: Every interval tickerflow knows and its bar length in seconds, a month counted as 31 days
 BAR_SECONDS = {
+    "1s": 1,
+    "5s": 5,
+    "15s": 15,
+    "30s": 30,
     "1m": 60,
     "3m": 180,
     "5m": 300,

@@ -19,6 +19,10 @@ if TYPE_CHECKING:
 
 # TTL in seconds for every interval in registry.INTERVALS
 _TTL: dict[str, int] = {
+    "1s":  1,
+    "5s":  2,
+    "15s": 5,
+    "30s": 15,
     "1m":  30,
     "3m":  90,
     "5m":  120,
