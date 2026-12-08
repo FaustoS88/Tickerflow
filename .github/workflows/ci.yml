@@ -30,3 +30,29 @@ jobs:
 
       - name: Test
         run: pytest
+
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build sdist and wheel
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+
+      # keep src off the path, so the tests import tickerflow from the installed wheel
+      - name: Test the installed wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel"
+          WHEEL=$(ls dist/*.whl)
+          "$RUNNER_TEMP/wheel/bin/pip" install "${WHEEL}[dev,all]"
+          "$RUNNER_TEMP/wheel/bin/python" -c 'import tickerflow; assert "site-packages" in tickerflow.__file__, tickerflow.__file__'
+          "$RUNNER_TEMP/wheel/bin/python" -m pytest -o pythonpath=.
