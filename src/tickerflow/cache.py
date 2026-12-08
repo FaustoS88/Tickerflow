@@ -17,19 +17,24 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from tickerflow.models import Candles
 
-# TTL in seconds, keyed by interval string
+# TTL in seconds for every interval in registry.INTERVALS
 _TTL: dict[str, int] = {
     "1m":  30,
+    "3m":  90,
     "5m":  120,
     "15m": 300,
     "30m": 600,
     "1h":  1_800,
+    "2h":  3_600,
     "4h":  7_200,
+    "6h":  10_800,
+    "8h":  14_400,
+    "12h": 14_400,
     "1d":  14_400,
+    "3d":  43_200,
     "1w":  86_400,
+    "1M":  86_400,
 }
-
-_DEFAULT_TTL = 60  # fallback for unmapped intervals
 
 # Internal store: key → (expires_at, candles)
 _store: dict[tuple[str, str, int], tuple[float, Candles]] = {}
@@ -42,7 +47,7 @@ def is_enabled() -> bool:
 
 def ttl_for(interval: str) -> int:
     """Return the TTL in seconds for a given interval."""
-    return _TTL.get(interval, _DEFAULT_TTL)
+    return _TTL[interval]
 
 
 def get(symbol: str, interval: str, limit: int) -> Candles | None:

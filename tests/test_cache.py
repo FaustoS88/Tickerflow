@@ -8,6 +8,7 @@ import pytest
 
 from tickerflow import cache
 from tickerflow.models import Candle
+from tickerflow.registry import INTERVALS
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -50,11 +51,16 @@ def reset_cache():
         ("4h",  7_200),
         ("1d",  14_400),
         ("1w",  86_400),
-        ("3d",  60),   # unmapped — falls back to default
+        ("3d",  43_200),
+        ("1M",  86_400),
     ],
 )
 def test_ttl_for(interval: str, expected: int) -> None:
     assert cache.ttl_for(interval) == expected
+
+
+def test_every_interval_has_a_ttl() -> None:
+    assert set(cache._TTL) == set(INTERVALS)
 
 
 # ---------------------------------------------------------------------------
