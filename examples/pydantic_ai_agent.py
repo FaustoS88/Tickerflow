@@ -48,7 +48,7 @@ class MarketAnalysis(BaseModel):
 
 
 agent = Agent(
-    "openrouter:google/gemini-2.5-flash",
+    "openrouter:google/gemini-3.8-flash",
     deps_type=Dependencies,
     output_type=MarketAnalysis,
     instructions=(
