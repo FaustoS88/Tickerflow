@@ -90,8 +90,8 @@ class OHLCVProvider(ABC):
 
         Args:
             symbol:   Normalised uppercase ticker (e.g. ``BTCUSDT``, ``AAPL``, ``EURUSD``).
-            interval: Bar interval string — one of ``1m``, ``5m``, ``15m``,
-                      ``1h``, ``4h``, ``1d``, ``1w``.
+            interval: Bar interval string, one of ``registry.INTERVALS``; a provider
+                      raises ProviderError for one it does not serve.
             limit:    Maximum number of bars to return (most-recent *limit* bars,
                       returned oldest-first).
 

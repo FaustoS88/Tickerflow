@@ -1,6 +1,6 @@
 """KuCoin OHLCV provider — crypto candles via the public KuCoin REST API.
 
-No API key required. Supports all standard intervals from 1m to 1w.
+No API key required. Serves 1m, 5m, 15m, 30m, 1h, 4h, 1d and 1w bars.
 Endpoint: GET https://api.kucoin.com/api/v1/market/candles
 """
 
@@ -65,8 +65,8 @@ class KuCoinProvider(OHLCVProvider):
     """Fetches OHLCV candles from the KuCoin public REST API.
 
     Supports all crypto pairs listed on KuCoin. No API key required.
-    All standard intervals supported. Requests past 1 500 bars (KuCoin's cap
-    per call) and date ranges are paged back from the newest bar.
+    Requests past 1 500 bars (KuCoin's cap per call) and date ranges are paged
+    back from the newest bar.
 
     KuCoin candle row format (index order):
         [timestamp, open, close, high, low, volume, turnover]
