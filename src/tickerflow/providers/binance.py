@@ -2,26 +2,17 @@
 
 from __future__ import annotations
 
-import re
-
 import aiohttp
 
 from tickerflow.errors import ProviderError
 from tickerflow.models import Candle
-from tickerflow.providers.base import HTTP_TIMEOUT, OHLCVProvider, paginate
+from tickerflow.providers.base import BAR_SECONDS, CRYPTO_RE, HTTP_TIMEOUT, OHLCVProvider, paginate
 
 _KLINES_URL = "https://api.binance.com/api/v3/klines"
 
 #: Most bars Binance returns per request
 _PAGE = 1000
 
-# Intervals accepted by Binance that tickerflow exposes
-_VALID_INTERVALS = frozenset(
-    {"1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d", "3d", "1w", "1M"}
-)
-
-# Crypto quote currencies handled by this provider
-_CRYPTO_RE = re.compile(r"^[A-Z]{2,}(USDT|USDC|BTC|ETH|BNB|BUSD|FDUSD)$")
 
 def _normalise(symbol: str) -> str:
     """Return a Binance-compatible symbol string.
@@ -43,7 +34,7 @@ class BinanceProvider(OHLCVProvider):
     name = "binance"
 
     def supports(self, symbol: str) -> bool:
-        return bool(_CRYPTO_RE.match(_normalise(symbol)))
+        return bool(CRYPTO_RE.match(_normalise(symbol)))
 
     async def fetch(
         self,
@@ -73,7 +64,7 @@ class BinanceProvider(OHLCVProvider):
         limit: int | None = None,
         start: int | None = None,
     ) -> list[Candle]:
-        if interval not in _VALID_INTERVALS:
+        if interval not in BAR_SECONDS:  # Binance serves every interval tickerflow knows
             raise ProviderError(f"no {interval} bars")
         ticker = _normalise(symbol)
         size = min(limit, _PAGE) if limit else _PAGE

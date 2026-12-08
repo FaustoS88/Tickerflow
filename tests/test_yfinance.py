@@ -11,12 +11,8 @@ import pytest
 
 from tickerflow.errors import ProviderError
 from tickerflow.models import Candle
-from tickerflow.providers.base import market_window
-from tickerflow.providers.yfinance import (
-    _BAR_DURATION,
-    YFinanceProvider,
-    _to_yf_symbol,
-)
+from tickerflow.providers.base import BAR_SECONDS, market_window
+from tickerflow.providers.yfinance import YFinanceProvider, _to_yf_symbol
 
 
 def _make_df(n: int = 5, freq: str = "D") -> pd.DataFrame:
@@ -262,7 +258,7 @@ def _bars(start: datetime.datetime, now: datetime.datetime, per_day: int) -> int
 
 @pytest.mark.parametrize("interval", ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w", "1M"])
 def test_window_holds_limit_bars_on_a_weekday_calendar(interval: str) -> None:
-    bar = _BAR_DURATION[interval]
+    bar = datetime.timedelta(seconds=BAR_SECONDS[interval])
     per_day = max(1, datetime.timedelta(hours=6, minutes=30) // bar)
     monday = datetime.datetime(2026, 11, 2, 13, tzinfo=datetime.UTC)  # before the US open
     for limit in (1, per_day, 30, 100, 1000):

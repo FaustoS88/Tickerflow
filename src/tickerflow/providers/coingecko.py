@@ -18,11 +18,10 @@ import aiohttp
 
 from tickerflow.errors import ProviderError
 from tickerflow.models import Candle
-from tickerflow.providers.base import HTTP_TIMEOUT, OHLCVProvider
+from tickerflow.providers.base import BAR_SECONDS, CRYPTO_RE, HTTP_TIMEOUT, OHLCVProvider
 
 _BASE_URL = "https://api.coingecko.com/api/v3"
 
-_CRYPTO_RE = re.compile(r"^[A-Z]{2,}(USDT|USDC|BTC|ETH|BNB|BUSD|FDUSD)$")
 _QUOTE_RE = re.compile(r"(USDT|USDC|BUSD|FDUSD|BTC|ETH|BNB)$")
 
 # Base currency → CoinGecko coin ID
@@ -62,7 +61,6 @@ _VS_CURRENCY: dict[str, str] = {
 
 _DAYS = 30  # a 3-30 day window gives 4-hour bars
 _MAX_BARS = 180  # 30 days of 4h bars; longer requests go to the next provider
-_BAR_SECONDS = 14_400
 
 
 def _base_currency(symbol: str) -> str | None:
@@ -94,7 +92,7 @@ class CoinGeckoProvider(OHLCVProvider):
     name = "coingecko"
 
     def supports(self, symbol: str) -> bool:
-        return bool(_CRYPTO_RE.match(symbol.upper())) and _coin_id(symbol) is not None
+        return bool(CRYPTO_RE.match(symbol.upper())) and _coin_id(symbol) is not None
 
     async def fetch(
         self,
@@ -132,7 +130,7 @@ class CoinGeckoProvider(OHLCVProvider):
             try:
                 candles.append(
                     Candle(
-                        time=int(row[0]) // 1000 - _BAR_SECONDS,  # close stamp → open time
+                        time=int(row[0]) // 1000 - BAR_SECONDS["4h"],  # close stamp → open time
                         open=float(row[1]),
                         high=float(row[2]),
                         low=float(row[3]),

@@ -14,7 +14,6 @@ import datetime
 import functools
 import importlib
 import logging
-import re
 import time
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
@@ -22,20 +21,22 @@ from typing import TYPE_CHECKING
 from tickerflow import cache
 from tickerflow.errors import NoDataError
 from tickerflow.models import Candle, Candles
-from tickerflow.providers.base import OHLCVProvider
+from tickerflow.providers.base import (
+    BAR_SECONDS,
+    CRYPTO_RE,
+    FOREX_RE,
+    INTL_STOCK_RE,
+    STOCK_RE,
+    OHLCVProvider,
+)
 
 if TYPE_CHECKING:
     import pandas as pd
 
 logger = logging.getLogger(__name__)
 
-_CRYPTO_RE = re.compile(r"^[A-Z]{2,}(USDT|USDC|BTC|ETH|BNB|BUSD|FDUSD)$")
-_STOCK_RE = re.compile(r"^\^?[A-Z]{1,5}$")
-_INTL_STOCK_RE = re.compile(r"^[A-Z0-9]{1,7}\.[A-Z]{1,3}$")
-_FOREX_RE = re.compile(r"^[A-Z]{6}$")
-
 #: Every interval at least one provider serves; each provider says which of them it has
-INTERVALS = ("1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d", "3d", "1w", "1M")
+INTERVALS = tuple(BAR_SECONDS)
 _DEFAULT_LIMIT = 100
 
 
@@ -70,16 +71,16 @@ def pick(symbol: str) -> list[str]:
     """
     up = symbol.upper()
 
-    if _CRYPTO_RE.match(up):
+    if CRYPTO_RE.match(up):
         return ["binance", "okx", "coingecko", "kraken", "kucoin", "yfinance"]
 
-    if _STOCK_RE.match(up):
+    if STOCK_RE.match(up):
         return ["yfinance", "tiingo", "finnhub"]
 
-    if _INTL_STOCK_RE.match(up):
+    if INTL_STOCK_RE.match(up):
         return ["yfinance", "finnhub"]
 
-    if _FOREX_RE.match(up):
+    if FOREX_RE.match(up):
         return ["yfinance", "finnhub"]
 
     return ["binance", "okx", "coingecko", "kraken", "kucoin", "yfinance", "tiingo", "finnhub"]

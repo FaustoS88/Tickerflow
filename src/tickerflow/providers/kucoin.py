@@ -13,7 +13,7 @@ import aiohttp
 
 from tickerflow.errors import ProviderError
 from tickerflow.models import Candle
-from tickerflow.providers.base import HTTP_TIMEOUT, OHLCVProvider, paginate
+from tickerflow.providers.base import BAR_SECONDS, HTTP_TIMEOUT, OHLCVProvider, paginate
 
 #: Most bars KuCoin returns per request
 _PAGE = 1500
@@ -29,18 +29,6 @@ _INTERVAL_MAP: dict[str, str] = {
     "4h":  "4hour",
     "1d":  "1day",
     "1w":  "1week",
-}
-
-# Approximate bar duration in seconds — used to compute startAt
-_BAR_SECONDS: dict[str, int] = {
-    "1m":  60,
-    "5m":  300,
-    "15m": 900,
-    "30m": 1_800,
-    "1h":  3_600,
-    "4h":  14_400,
-    "1d":  86_400,
-    "1w":  604_800,
 }
 
 # KuCoin uses BASE-QUOTE format (e.g. BTC-USDT).
@@ -111,7 +99,7 @@ class KuCoinProvider(OHLCVProvider):
         kucoin_interval = _INTERVAL_MAP.get(interval)
         if kucoin_interval is None:
             raise ProviderError(f"no {interval} bars")
-        bar_sec = _BAR_SECONDS[interval]
+        bar_sec = BAR_SECONDS[interval]
         # KuCoin answers with the newest bars inside [startAt, endAt]: size the window to one page
         span = min(int(limit * 1.3 + 5), _PAGE) if limit else _PAGE
         kucoin_symbol = _normalise(symbol)
