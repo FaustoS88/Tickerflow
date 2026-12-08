@@ -16,6 +16,7 @@ import importlib
 import logging
 import time
 from collections.abc import Callable, Sequence
+from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 from tickerflow import cache
@@ -104,19 +105,7 @@ def _candles_to_dataframe(candles: list[Candle]) -> pd.DataFrame:
     if not candles:
         return pd.DataFrame(columns=columns)
 
-    df = pd.DataFrame(
-        [
-            {
-                "time": c.time,
-                "open": c.open,
-                "high": c.high,
-                "low": c.low,
-                "close": c.close,
-                "volume": c.volume,
-            }
-            for c in candles
-        ]
-    )
+    df = pd.DataFrame([asdict(c) for c in candles])
     df["time"] = pd.to_datetime(df["time"], unit="s", utc=True)
     return df
 

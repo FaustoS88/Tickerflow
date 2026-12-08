@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import asdict
 
 import click
 from dotenv import load_dotenv
@@ -93,18 +94,7 @@ async def _run_fetch(
     )
 
     if output_json:
-        rows = [
-            {
-                "time": c.time,
-                "open": c.open,
-                "high": c.high,
-                "low": c.low,
-                "close": c.close,
-                "volume": c.volume,
-            }
-            for c in candles
-        ]
-        click.echo(json.dumps(rows, indent=2))
+        click.echo(json.dumps([asdict(c) for c in candles], indent=2))
     elif output_csv:
         click.echo("time,open,high,low,close,volume")
         for c in candles:
