@@ -41,12 +41,16 @@ def test_render_chart_helper(capsys) -> None:
 @pytest.mark.parametrize(
     ("step", "start", "times", "dates"),
     [
+        (5, "2026-12-01 12:00", ["12:00:00", "12:01:10", "12:02:25"], ["01/12"]),
         (900, "2026-12-06 06:00", ["06:00", "09:30", "13:15"], ["06/12"]),
         (14_400, "2026-12-01 00:00", ["00:00", "08:00", "20:00"], ["01/12", "03/12", "05/12"]),
         (43_200, "2026-12-01 00:00", ["00:00", "00:00", "12:00"], ["01/12", "08/12", "15/12"]),
         (86_400, "2026-11-07 00:00", None, ["07/11", "21/11", "06/12"]),
     ],
-    ids=["15m-inside-one-day", "4h-over-five-days", "12h-over-two-weeks", "1d"],
+    ids=[
+        "5s-inside-three-minutes", "15m-inside-one-day", "4h-over-five-days",
+        "12h-over-two-weeks", "1d",
+    ],
 )
 def test_render_labels_the_x_axis_by_bar_size(
     step: int, start: str, times: list[str] | None, dates: list[str]
