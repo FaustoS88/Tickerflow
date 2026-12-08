@@ -140,7 +140,7 @@ async def _run_chart(symbol: str, interval: str, limit: int, no_color: bool = Fa
 
     from tickerflow import chart
 
-    click.echo(chart.render(candles, symbol, interval, color=not no_color if no_color else None))
+    click.echo(chart.render(candles, symbol, interval, color=False if no_color else None))
 
 
 @main.command()

@@ -107,39 +107,12 @@ class FinnhubProvider(OHLCVProvider):
 
         up = symbol.upper()
         if FOREX_RE.match(up):
-            raw = await asyncio.to_thread(
-                self._fetch_forex, up, resolution, from_ts, to_ts, api_key
-            )
+            method, ticker = "forex_candles", _to_forex_symbol(up)
         else:
-            raw = await asyncio.to_thread(
-                self._fetch_stock, up, resolution, from_ts, to_ts, api_key
-            )
+            method, ticker = "stock_candles", up
+        raw = await asyncio.to_thread(_call, api_key, method, ticker, resolution, from_ts, to_ts)
 
         return self._parse(raw, limit)
-
-    # ------------------------------------------------------------------
-    # Private helpers (blocking — called via asyncio.to_thread)
-    # ------------------------------------------------------------------
-
-    @staticmethod
-    def _fetch_stock(
-        symbol: str,
-        resolution: str,
-        from_ts: int,
-        to_ts: int,
-        api_key: str,
-    ) -> dict | None:
-        return _call(api_key, "stock_candles", symbol, resolution, from_ts, to_ts)
-
-    @staticmethod
-    def _fetch_forex(
-        symbol: str,
-        resolution: str,
-        from_ts: int,
-        to_ts: int,
-        api_key: str,
-    ) -> dict | None:
-        return _call(api_key, "forex_candles", _to_forex_symbol(symbol), resolution, from_ts, to_ts)
 
     @staticmethod
     def _parse(raw: dict | None, limit: int) -> list[Candle] | None:

@@ -34,14 +34,12 @@ _INTERVAL_MAP: dict[str, str] = {
 # KuCoin uses BASE-QUOTE format (e.g. BTC-USDT).
 # Strip slashes and inject hyphen after the base currency.
 _QUOTE_RE = re.compile(r"(USDT|USDC|BTC|ETH|BNB|BUSD|FDUSD)$", re.IGNORECASE)
-# Broader pattern for normalisation — plain USD accepted in _normalise even if not in supports()
-_NORMALISE_QUOTE_RE = re.compile(r"(USDT|USDC|BTC|ETH|BNB|BUSD|FDUSD|USD)$", re.IGNORECASE)
 
 
 def _normalise(symbol: str) -> str:
     """Convert a symbol like ``BTCUSDT`` to KuCoin's ``BTC-USDT`` format."""
     s = symbol.upper().replace("/", "").replace("-", "")
-    m = _NORMALISE_QUOTE_RE.search(s)
+    m = _QUOTE_RE.search(s)
     if m:
         base = s[: m.start()]
         quote = m.group()
