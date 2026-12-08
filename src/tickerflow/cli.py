@@ -20,7 +20,6 @@ from dotenv import load_dotenv
 
 from tickerflow.errors import NoDataError
 from tickerflow.models import Candles
-from tickerflow.providers.kraken import KrakenProvider
 from tickerflow.registry import fetch as _registry_fetch
 from tickerflow.registry import pick
 
@@ -84,10 +83,7 @@ async def _run_fetch(
     output_csv: bool,
     output_json: bool,
 ) -> None:
-    available = pick(symbol)
-    if KrakenProvider().supports(symbol):
-        available.append("kraken")  # out of the default chains, served when named
-    if provider_name and provider_name.lower() not in available:
+    if provider_name and provider_name.lower() not in (available := pick(symbol)):
         raise click.ClickException(
             f"Provider '{provider_name}' not in chain for {symbol}. "
             f"Available: {', '.join(available)}"
