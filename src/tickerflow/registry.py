@@ -137,7 +137,7 @@ async def fetch(
 
     Args:
         symbol:    Ticker symbol (e.g. ``BTCUSDT``, ``AAPL``, ``EURUSD``, ``WM.TO``).
-        interval:  Bar interval, one of :data:`INTERVALS` (``1m`` … ``1M``).
+        interval:  Bar interval, one of :data:`INTERVALS` (``1s`` … ``1M``).
         limit:     Number of most recent bars; leave it out when passing *start*.
         start:     First bar's open time: a timezone-aware datetime or Unix seconds.
         end:       Bars must open before this time; needs *start*.

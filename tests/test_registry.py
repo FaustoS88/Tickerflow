@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+from tests.upstream import Upstream
+from tickerflow import NoDataError, fetch
 from tickerflow.registry import _FACTORIES, _lazy, pick
 
 # ---------------------------------------------------------------------------
@@ -101,3 +103,26 @@ def test_a_factory_builds_its_provider_once_and_retries_a_failed_import() -> Non
 def test_every_factory_builds_the_provider_it_names() -> None:
     for name, factory in _FACTORIES.items():
         assert factory().name == name
+
+
+async def test_only_binance_and_okx_serve_bars_below_a_minute(upstream: Upstream) -> None:
+    upstream.reset()  # every path answers 404
+    with pytest.raises(NoDataError) as err:
+        await fetch("ETHBTC", "5s", 5)
+    assert err.value.reasons == {
+        "binance": "HTTP 404",
+        "okx": "HTTP 404",
+        "coingecko": "serves 4h bars only",
+        "kraken": "no 5s bars",
+        "kucoin": "no 5s bars",
+        "yfinance": "no 5s bars",
+    }
+    assert {path for path, _ in upstream.requests} == {"/binance/klines", "/okx/history-candles"}
+
+    with pytest.raises(NoDataError) as err:
+        await fetch("AAPL", "5s", 5)
+    assert err.value.reasons == {"yfinance": "no 5s bars", "tiingo": "no 5s bars", "finnhub": "no 5s bars"}
+
+    with pytest.raises(NoDataError) as err:
+        await fetch("EURUSD", "5s", 5)
+    assert err.value.reasons == {"yfinance": "no 5s bars", "finnhub": "no 5s bars"}

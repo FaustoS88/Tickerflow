@@ -21,6 +21,10 @@ _BASE_URL = "https://www.okx.com/api/v5/market/history-candles"
 
 # From 6h up, the plain OKX bars open on UTC+8 boundaries; the "utc" ones on UTC
 _INTERVAL_MAP: dict[str, str] = {
+    "1s":  "1s",
+    "5s":  "5s",
+    "15s": "15s",
+    "30s": "30s",
     "1m":  "1m",
     "3m":  "3m",
     "5m":  "5m",

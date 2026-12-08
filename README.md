@@ -38,7 +38,7 @@ asyncio.run(main())
 
 ## What You Get
 
-- **Intraday and daily bars in one call.** `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1d`, `1w` and `1M` on all three asset classes, and more on Binance and OKX. The [interval table](#intervals) shows which.
+- **Intraday and daily bars in one call.** `1m`, `5m`, `15m`, `30m`, `1h`, `4h`, `1d`, `1w` and `1M` on all three asset classes, and more on Binance and OKX, down to `1s` bars on crypto. The [interval table](#intervals) shows which.
 - **No key to start.** Binance, OKX, KuCoin, Kraken, CoinGecko and Yahoo Finance (through yfinance) work out of the box; Tiingo (free key) and Finnhub (paid plan) add a fallback once you install their extra and set their key.
 - **Fallback that explains itself.** The symbol picks the chain: Binance first for crypto, yfinance for stocks and forex. `NoDataError` lists each provider's reason, and every result names the provider that served it.
 - **Date ranges.** `start` and `end` return every bar in between, paged on Binance, OKX, KuCoin and Tiingo.
@@ -54,7 +54,7 @@ tickerflow is for code that needs recent bars and would rather not keep one clie
 - dashboards and notebooks that put crypto, stocks and forex side by side
 - backtests on history from Binance, OKX, KuCoin or Yahoo Finance
 
-It works on bars, from `1m` up. For ticks and order books, use an exchange's WebSocket API or a paid data vendor. What you may do with the bars depends on each provider's terms: see [Data Terms](#data-terms).
+It works on bars, from `1s` up on crypto and from `1m` up on stocks and forex. For ticks and order books, use an exchange's WebSocket API or a paid data vendor. What you may do with the bars depends on each provider's terms: see [Data Terms](#data-terms).
 
 ## Install
 
@@ -284,11 +284,13 @@ Rules worth knowing:
 
 ## Intervals
 
-| Asset class | `1m` | `5m` | `15m` | `30m` | `1h` | `4h` | `1d` | `1w` | `1M` |
-|-------------|:----:|:----:|:-----:|:-----:|:----:|:----:|:----:|:----:|:----:|
-| Crypto      | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
-| Stocks      | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
-| Forex       | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
+| Asset class | `1s` `5s` `15s` `30s` | `1m` | `5m` | `15m` | `30m` | `1h` | `4h` | `1d` | `1w` | `1M` |
+|-------------|:---------------------:|:----:|:----:|:-----:|:-----:|:----:|:----:|:----:|:----:|:----:|
+| Crypto      | ✓                     | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
+| Stocks      |                       | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
+| Forex       |                       | ✓    | ✓    | ✓     | ✓     | ✓    | ✓    | ✓    | ✓    | ✓    |
+
+Bars under a minute come from Binance and OKX. OKX serves all four; Binance serves `1s`, and tickerflow builds the `5s`, `15s` and `30s` bars from them. Binance sends 1,000 `1s` bars per request, so 100 `30s` bars take three requests. OKX keeps months of sub-minute bars, Binance years.
 
 Binance also serves `3m`, `2h`, `6h`, `8h`, `12h` and `3d`, and OKX all of them but `8h`, with `3d` bars that open on other days than Binance's; `tickerflow.INTERVALS` lists every interval `fetch` accepts. On stocks, yfinance opens `4h` bars at the session open and four hours later, so a US session ends with a shorter bar; on forex, it opens them every four hours from midnight London time. Tiingo's `1h` and `4h` bars also start at the session open. yfinance builds `30m` bars from Yahoo's `15m` bars, and opens monthly bars at midnight on the first of the month, exchange time, which for forex is London time.
 
@@ -315,6 +317,10 @@ Responses are cached in memory with a TTL per interval:
 
 | Interval | TTL    |
 |----------|--------|
+| `1s`     | 1s     |
+| `5s`     | 2s     |
+| `15s`    | 5s     |
+| `30s`    | 15s    |
 | `1m`     | 30s    |
 | `3m`     | 90s    |
 | `5m`     | 2 min  |

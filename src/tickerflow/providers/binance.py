@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from itertools import groupby
+
 import aiohttp
 
 from tickerflow.errors import ProviderError
@@ -12,6 +14,26 @@ _KLINES_URL = "https://api.binance.com/api/v3/klines"
 
 #: Most bars Binance returns per request
 _PAGE = 1000
+
+#: Intervals Binance does not serve, built from its 1s bars
+_FROM_1S = ("5s", "15s", "30s")
+
+
+def _aggregate(candles: list[Candle], seconds: int) -> list[Candle]:
+    """Merge 1s candles into bars that open on multiples of *seconds*; drop a partial first bar.
+
+    Like Binance's own bars, prices come from the seconds with trades; a second without
+    any repeats the last close.
+    """
+    bars: list[Candle] = []
+    for start, group in groupby(candles, key=lambda c: c.time - c.time % seconds):
+        every = list(group)
+        traded = [c for c in every if c.volume] or every
+        high, low = max(c.high for c in traded), min(c.low for c in traded)
+        volume = sum(c.volume for c in every)
+        bars.append(Candle(start, traded[0].open, high, low, traded[-1].close, volume))
+    # Binance sends a 1s bar for every second: a first bar without its opening second is partial
+    return bars[1:] if candles and candles[0].time % seconds else bars
 
 
 def _normalise(symbol: str) -> str:
@@ -28,7 +50,8 @@ class BinanceProvider(OHLCVProvider):
 
     No API key required. Covers any pair quoted in USDT, USDC, BTC, ETH,
     BNB, BUSD, or FDUSD. Requests past 1 000 bars (Binance's cap per call)
-    and date ranges are paged back from the newest bar.
+    and date ranges are paged back from the newest bar. 5s, 15s and 30s bars
+    are built from 1s bars.
     """
 
     name = "binance"
@@ -42,7 +65,11 @@ class BinanceProvider(OHLCVProvider):
         interval: str,
         limit: int,
     ) -> list[Candle] | None:
-        candles = await self._walk(symbol, interval, limit=limit)
+        if interval in _FROM_1S:
+            n = BAR_SECONDS[interval]
+            candles = _aggregate(await self._walk(symbol, "1s", limit=limit * n), n)
+        else:
+            candles = await self._walk(symbol, interval, limit=limit)
         return candles[-limit:] or None
 
     async def fetch_range(
@@ -52,7 +79,14 @@ class BinanceProvider(OHLCVProvider):
         start: int,
         end: int,
     ) -> list[Candle] | None:
-        candles = await self._walk(symbol, interval, end=end - 1, start=start)
+        if interval in _FROM_1S:
+            # Whole bars, from the first opening at or after start to the last opening before end
+            n = BAR_SECONDS[interval]
+            first, stop = -(-start // n) * n, -(-end // n) * n
+            seconds = await self._walk(symbol, "1s", end=stop - 1, start=first)
+            candles = _aggregate([c for c in seconds if c.time >= first], n)
+        else:
+            candles = await self._walk(symbol, interval, end=end - 1, start=start)
         return [c for c in candles if c.time >= start] or None
 
     async def _walk(
@@ -64,7 +98,7 @@ class BinanceProvider(OHLCVProvider):
         limit: int | None = None,
         start: int | None = None,
     ) -> list[Candle]:
-        if interval not in BAR_SECONDS:  # Binance serves every interval tickerflow knows
+        if interval not in BAR_SECONDS:
             raise ProviderError(f"no {interval} bars")
         ticker = _normalise(symbol)
         size = min(limit, _PAGE) if limit else _PAGE
