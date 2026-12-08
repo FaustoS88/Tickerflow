@@ -12,6 +12,7 @@ The project was called `ohlcv-hub` from 2026-02-22 (repository and import name),
 
 ### Changed
 - The Pydantic AI example defines its dependencies, agent and tool once at module level, as the Pydantic AI docs do, and `run(model=...)` swaps the model for one run. `Dependencies(providers=...)` sets the provider chain for a run, and the README snippet registers its tool with `tool_plain`.
+- The default chains include Kraken, so crypto symbols try Binance, OKX, CoinGecko, Kraken, KuCoin and yfinance, and a symbol that matches no pattern tries every provider. Asked about tickerflow, Kraken's market data team answered that software that interacts with its API needs no license or written approval, and that the data must stay for the benefit of whoever fetches it.
 
 ### Fixed
 - The local API server (`tickerflow serve`) accepts every interval `fetch` accepts, `30m` and `1M` among them. The cache keeps each interval's bars for a TTL that fits its length, 24 hours for `1M` and 12 hours for `3d`, and the help of `tickerflow fetch` and `tickerflow chart` lists every interval.
