@@ -51,7 +51,7 @@ _NEW_YORK = ZoneInfo("America/New_York")
 def _api_key() -> str:
     api_key = os.getenv("TIINGO_API_KEY")
     if not api_key:
-        raise RuntimeError(
+        raise ProviderError(
             "TIINGO_API_KEY environment variable is not set. "
             "Get a free key at https://www.tiingo.com/account/api/token"
         )
@@ -81,7 +81,7 @@ class TiingoProvider(OHLCVProvider):
     date ranges. Intraday volume is left at 0.
 
     An API key is required. If ``TIINGO_API_KEY`` is not set the provider
-    raises ``RuntimeError`` at fetch time rather than silently returning empty
+    raises ``ProviderError`` at fetch time rather than silently returning empty
     data, so the caller knows the root cause immediately.
     """
 

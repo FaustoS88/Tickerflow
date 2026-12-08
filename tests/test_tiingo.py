@@ -95,7 +95,7 @@ async def test_fetch_raises_without_api_key(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("TIINGO_API_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="TIINGO_API_KEY"):
+    with pytest.raises(ProviderError, match="TIINGO_API_KEY"):
         await provider.fetch("AAPL", "1d", 10)
 
 
@@ -573,5 +573,5 @@ async def test_fetch_intraday_raises_without_api_key(
     provider: TiingoProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("TIINGO_API_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="TIINGO_API_KEY"):
+    with pytest.raises(ProviderError, match="TIINGO_API_KEY"):
         await provider.fetch("AAPL", "5m", 5)

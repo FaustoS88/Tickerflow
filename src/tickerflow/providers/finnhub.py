@@ -97,7 +97,7 @@ class FinnhubProvider(OHLCVProvider):
 
         api_key = os.getenv("FINNHUB_API_KEY")
         if not api_key:
-            raise RuntimeError(
+            raise ProviderError(
                 f"FINNHUB_API_KEY environment variable is not set. {_PAID_PLAN}"
             )
 

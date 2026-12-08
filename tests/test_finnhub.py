@@ -91,7 +91,7 @@ async def test_fetch_raises_without_api_key(
     provider: FinnhubProvider, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="FINNHUB_API_KEY") as err:
+    with pytest.raises(ProviderError, match="FINNHUB_API_KEY") as err:
         await provider.fetch("AAPL", "1d", 10)
     assert "candles need a paid plan: https://finnhub.io/pricing" in str(err.value)
 
