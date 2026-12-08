@@ -1,4 +1,4 @@
-"""Tests for the Pydantic AI agent integration example."""
+"""Tests for the Pydantic AI agent example: a scripted model calls the tool, fetch is patched."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
 import pytest
+
+from tickerflow import NoDataError
 
 if TYPE_CHECKING:
     from tickerflow.models import Candle
@@ -21,60 +23,58 @@ def sample_candles() -> list[Candle]:
     ]
 
 
-@pytest.mark.asyncio
-async def test_pydantic_ai_agent_with_test_model(sample_candles: list[Candle]) -> None:
+async def _tool_return(fetch_mock: AsyncMock, providers: list[str] | None = None) -> str:
+    """Run the agent once with a scripted model and return what fetch_market_data gave the model."""
     pytest.importorskip("pydantic_ai")
-    from pydantic_ai.models.test import TestModel
+    from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
+    from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-    from examples.pydantic_ai_agent import MarketAnalysis, create_agent
+    from examples.pydantic_ai_agent import Dependencies, MarketAnalysis, agent
 
-    expected_data = {
-        "symbol": "BTCUSDT",
-        "interval": "1d",
-        "summary": "Bitcoin shows bullish momentum",
-        "current_price": 112.0,
-        "price_change_pct": 6.67,
-        "recommendation": "Hold",
-    }
-    test_model = TestModel(
-        call_tools="all",
-        custom_output_args=expected_data,
-    )
+    # first turn calls the tool with values other than its defaults, second turn answers
+    def call_tool_then_answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if len(messages) == 1:
+            args = {"symbol": "btcusdt", "interval": "4h", "limit": 5}
+            return ModelResponse(parts=[ToolCallPart("fetch_market_data", args)])
+        answer = {"symbol": "BTCUSDT", "interval": "4h", "summary": "test"}
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, answer)])
 
-    agent = create_agent(model_or_name=test_model)
+    model = FunctionModel(call_tool_then_answer)
+    with patch("examples.pydantic_ai_agent.fetch", fetch_mock):
+        result = await agent.run("Analyze BTCUSDT", deps=Dependencies(providers=providers), model=model)
 
-    with patch("tickerflow.fetch", new_callable=AsyncMock) as mock_fetch:
-        mock_fetch.return_value = sample_candles
-
-        result = await agent.run("Analyze BTCUSDT daily chart")
-
-        assert isinstance(result.output, MarketAnalysis)
-        assert result.output.symbol == "BTCUSDT"
-        assert result.output.current_price == 112.0
-        assert result.output.recommendation == "Hold"
+    assert isinstance(result.output, MarketAnalysis)
+    [part] = [
+        p
+        for message in result.all_messages()
+        for p in message.parts
+        if isinstance(p, ToolReturnPart) and p.tool_name == "fetch_market_data"
+    ]
+    return part.content
 
 
-@pytest.mark.asyncio
-async def test_agent_tool_fetch_market_data_empty() -> None:
-    pytest.importorskip("pydantic_ai")
-    from pydantic_ai.models.test import TestModel
+async def test_tool_passes_the_request_and_the_chain_to_fetch(sample_candles: list[Candle]) -> None:
+    fetch_mock = AsyncMock(return_value=sample_candles)
 
-    from examples.pydantic_ai_agent import create_agent
+    content = await _tool_return(fetch_mock, providers=["okx"])
 
-    expected_data = {
-        "symbol": "INVALID",
-        "interval": "1d",
-        "summary": "No data found",
-    }
-    test_model = TestModel(
-        call_tools="all",
-        custom_output_args=expected_data,
-    )
+    fetch_mock.assert_awaited_once_with("BTCUSDT", interval="4h", limit=5, providers=["okx"])
+    assert content.startswith("BTCUSDT — 2 candles (4h)\n")
+    assert "112.0000" in content
 
-    agent = create_agent(model_or_name=test_model)
 
-    with patch("tickerflow.fetch", new_callable=AsyncMock) as mock_fetch:
-        mock_fetch.return_value = None
+async def test_tool_keeps_the_default_chain_without_providers(sample_candles: list[Candle]) -> None:
+    fetch_mock = AsyncMock(return_value=sample_candles)
 
-        result = await agent.run("Analyze INVALID ticker")
-        assert result.output.symbol == "INVALID"
+    await _tool_return(fetch_mock)
+
+    assert fetch_mock.await_args.kwargs["providers"] is None
+
+
+async def test_tool_tells_the_model_when_no_provider_has_data() -> None:
+    fetch_mock = AsyncMock(side_effect=NoDataError("BTCUSDT", "4h", {"okx": "no rows"}))
+
+    content = await _tool_return(fetch_mock)
+
+    # the message repeats the symbol as the model wrote it
+    assert content.startswith("No data available for btcusdt: ")
