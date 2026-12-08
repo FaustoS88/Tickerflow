@@ -10,6 +10,9 @@ The project was called `ohlcv-hub` from 2026-02-22 (repository and import name),
 
 ## [Unreleased]
 
+### Changed
+- Tiingo and Finnhub raise `ProviderError` when their API key is not set, like their other failures. The reason `NoDataError` gives for them reads the same.
+
 ## [0.4.1] — 2026-12-08
 
 ### Changed
@@ -70,6 +73,7 @@ The project was called `ohlcv-hub` from 2026-02-22 (repository and import name),
 ### Changed
 - `teardown()` has nothing left to close and is kept as a no-op for compatibility.
 - Releases are published from a version tag by GitHub Actions, only after the tests pass, through PyPI trusted publishing; the tag must match the package version.
+- The package drops the empty `chart` extra; `tickerflow chart` needs no extra.
 - aiohttp has no upper bound any more (was `<3.11.0`), so tickerflow installs next to ccxt 4.5.94 and litellm 1.111.0, which need aiohttp 3.14. The tests run against a local aiohttp server instead of aioresponses, which is gone from the `dev` extra.
 
 ## [0.2.5] — 2026-08-04
