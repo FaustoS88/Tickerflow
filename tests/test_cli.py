@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, patch
 
+import click
 import pytest
 from click.testing import CliRunner
 
@@ -11,7 +12,7 @@ from tickerflow import cli
 from tickerflow.cli import main
 from tickerflow.errors import NoDataError
 from tickerflow.models import Candle
-from tickerflow.registry import _FACTORIES
+from tickerflow.registry import _FACTORIES, INTERVALS
 
 
 def _candles(n: int = 3) -> list[Candle]:
@@ -73,6 +74,11 @@ def test_provider_help_lists_every_provider() -> None:
     help_text = next(p.help for p in cli.fetch.params if p.name == "provider_name")
     for name in _FACTORIES:
         assert name in help_text, name
+
+
+@pytest.mark.parametrize("command", [cli.fetch, cli.chart], ids=["fetch", "chart"])
+def test_help_lists_every_interval(command: click.Command) -> None:
+    assert set(INTERVALS) <= set(command.help.split())
 
 
 def test_fetch_with_invalid_provider(runner: CliRunner) -> None:

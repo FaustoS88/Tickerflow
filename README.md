@@ -315,13 +315,20 @@ Responses are cached in memory with a TTL per interval:
 | Interval | TTL    |
 |----------|--------|
 | `1m`     | 30s    |
+| `3m`     | 90s    |
 | `5m`     | 2 min  |
 | `15m`    | 5 min  |
 | `30m`    | 10 min |
 | `1h`     | 30 min |
+| `2h`     | 1h     |
 | `4h`     | 2h     |
+| `6h`     | 3h     |
+| `8h`     | 4h     |
+| `12h`    | 4h     |
 | `1d`     | 4h     |
+| `3d`     | 12h    |
 | `1w`     | 24h    |
+| `1M`     | 24h    |
 
 On exchanges the last bar is the current, unfinished one, and a cached result is reused for its interval's TTL (4 hours for `1d`). Disable the cache with `OHLCV_CACHE_ENABLED=false`.
 
