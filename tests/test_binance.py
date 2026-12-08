@@ -58,7 +58,6 @@ def test_supports(provider: BinanceProvider, symbol: str, expected: bool) -> Non
 # fetch() — happy path
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_returns_candles(provider: BinanceProvider, upstream: Upstream) -> None:
     payload = [_KLINE_ROW]
 
@@ -77,7 +76,6 @@ async def test_fetch_returns_candles(provider: BinanceProvider, upstream: Upstre
     assert candle.volume == 123.45
 
 
-@pytest.mark.asyncio
 async def test_fetch_multiple_candles(provider: BinanceProvider, upstream: Upstream) -> None:
     second_row = [
         1_700_086_400_000, "30200.50", "30800.00", "30100.00", "30700.00",
@@ -97,7 +95,6 @@ async def test_fetch_multiple_candles(provider: BinanceProvider, upstream: Upstr
 # fetch() — error cases
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_raises_with_the_status_on_http_error(
     provider: BinanceProvider, upstream: Upstream
 ) -> None:
@@ -106,7 +103,6 @@ async def test_fetch_raises_with_the_status_on_http_error(
         await provider.fetch("BTCUSDT", "1d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_returns_none_on_empty_response(
     provider: BinanceProvider, upstream: Upstream
 ) -> None:
@@ -116,14 +112,12 @@ async def test_fetch_returns_none_on_empty_response(
     assert result is None
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_for_unsupported_interval(provider: BinanceProvider) -> None:
     # No HTTP call should be made — provider rejects the interval before fetching
     with pytest.raises(ProviderError, match="no 2d bars"):
         await provider.fetch("BTCUSDT", "2d", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_on_server_error(
     provider: BinanceProvider, upstream: Upstream
 ) -> None:

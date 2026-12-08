@@ -190,7 +190,6 @@ def test_cache_enabled_explicitly(monkeypatch: pytest.MonkeyPatch) -> None:
 # registry.fetch() integration
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_registry_fetch_populates_cache(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("OHLCV_CACHE_ENABLED", raising=False)
     candles = _candles(5)
@@ -211,7 +210,6 @@ async def test_registry_fetch_populates_cache(monkeypatch: pytest.MonkeyPatch) -
         assert await registry.fetch("BTCUSDT", "1d", 5) == candles
 
 
-@pytest.mark.asyncio
 async def test_registry_fetch_uses_cache_on_second_call(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("OHLCV_CACHE_ENABLED", raising=False)
     candles = _candles(5)
@@ -232,7 +230,6 @@ async def test_registry_fetch_uses_cache_on_second_call(monkeypatch: pytest.Monk
     assert mock_provider.fetch.call_count == 1
 
 
-@pytest.mark.asyncio
 async def test_registry_fetch_skips_cache_when_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OHLCV_CACHE_ENABLED", "false")
     candles = _candles(5)
@@ -254,7 +251,6 @@ async def test_registry_fetch_skips_cache_when_disabled(monkeypatch: pytest.Monk
     assert cache.size() == 0
 
 
-@pytest.mark.asyncio
 async def test_registry_fetch_does_not_cache_tiingo_bars(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("OHLCV_CACHE_ENABLED", raising=False)
     candles = _candles(5)

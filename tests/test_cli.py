@@ -97,10 +97,6 @@ def test_help_lists_every_interval(command: click.Command) -> None:
 
 
 def test_fetch_with_invalid_provider(runner: CliRunner) -> None:
-    mock_provider = AsyncMock()
-    mock_provider.name = "binance"
-    mock_provider.supports.return_value = True
-
     with patch("tickerflow.cli.pick", return_value=["binance"]):
         result = runner.invoke(main, ["fetch", "BTCUSDT", "1d", "2", "--provider", "nonexistent"])
     assert result.exit_code != 0

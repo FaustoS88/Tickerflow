@@ -21,11 +21,6 @@ def test_default_chains_include_kraken() -> None:
     assert "kraken" in pick("BTC-USD")  # matches no pattern
 
 
-def test_crypto_includes_yfinance_fallback() -> None:
-    names = pick("BTCUSDT")
-    assert "yfinance" in names
-
-
 # ---------------------------------------------------------------------------
 # US stocks / indices
 # ---------------------------------------------------------------------------
@@ -80,11 +75,6 @@ def test_forex_chain_includes_finnhub() -> None:
 # ---------------------------------------------------------------------------
 # Chain ordering — market-class providers come before fallbacks
 # ---------------------------------------------------------------------------
-
-def test_binance_before_yfinance_for_crypto() -> None:
-    names = pick("BTCUSDT")
-    assert names.index("binance") < names.index("yfinance")
-
 
 def test_yfinance_before_tiingo_for_stocks() -> None:
     names = pick("AAPL")

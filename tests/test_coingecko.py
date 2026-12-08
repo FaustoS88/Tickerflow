@@ -80,7 +80,6 @@ def test_supports(provider: CoinGeckoProvider, symbol: str, expected: bool) -> N
 # fetch() — happy path
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 async def test_fetch_returns_candles(provider: CoinGeckoProvider, upstream: Upstream) -> None:
     payload = [_ROW]
 
@@ -99,7 +98,6 @@ async def test_fetch_returns_candles(provider: CoinGeckoProvider, upstream: Upst
     assert candle.volume == 0.0  # no volume in CoinGecko OHLC endpoint
 
 
-@pytest.mark.asyncio
 async def test_fetch_respects_limit(provider: CoinGeckoProvider, upstream: Upstream) -> None:
     rows = [[1_700_000_000_000 + i * 86_400_000, 100.0 + i, 105.0 + i, 99.0 + i, 102.0 + i]
             for i in range(10)]
@@ -111,7 +109,6 @@ async def test_fetch_respects_limit(provider: CoinGeckoProvider, upstream: Upstr
     assert len(result) == 3
 
 
-@pytest.mark.asyncio
 async def test_fetch_oldest_first(provider: CoinGeckoProvider, upstream: Upstream) -> None:
     rows = [[1_700_000_000_000 + i * 86_400_000, 100.0, 105.0, 99.0, 102.0]
             for i in range(5)]
@@ -127,7 +124,6 @@ async def test_fetch_oldest_first(provider: CoinGeckoProvider, upstream: Upstrea
 # fetch() — error cases
 # ---------------------------------------------------------------------------
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("interval", ["1m", "1d"])  # daily bars need a paid CoinGecko plan
 async def test_fetch_raises_for_unsupported_interval(
     provider: CoinGeckoProvider, interval: str
@@ -136,7 +132,6 @@ async def test_fetch_raises_for_unsupported_interval(
         await provider.fetch("BTCUSDT", interval, 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_leaves_more_than_180_bars_to_the_next_provider(
     provider: CoinGeckoProvider,
 ) -> None:
@@ -144,7 +139,6 @@ async def test_fetch_leaves_more_than_180_bars_to_the_next_provider(
         await provider.fetch("BTCUSDT", "4h", 181)
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_for_unknown_symbol(
     provider: CoinGeckoProvider,
 ) -> None:
@@ -152,7 +146,6 @@ async def test_fetch_raises_for_unknown_symbol(
         await provider.fetch("XYZUSDT", "4h", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_raises_on_http_error(
     provider: CoinGeckoProvider, upstream: Upstream
 ) -> None:
@@ -161,7 +154,6 @@ async def test_fetch_raises_on_http_error(
         await provider.fetch("BTCUSDT", "4h", 10)
 
 
-@pytest.mark.asyncio
 async def test_fetch_returns_none_on_empty_response(
     provider: CoinGeckoProvider, upstream: Upstream
 ) -> None:
@@ -171,7 +163,6 @@ async def test_fetch_returns_none_on_empty_response(
     assert result is None
 
 
-@pytest.mark.asyncio
 async def test_fetch_4h_interval(provider: CoinGeckoProvider, upstream: Upstream) -> None:
     rows = [[1_700_000_000_000 + i * 14_400_000, 100.0, 105.0, 99.0, 102.0]
             for i in range(5)]
