@@ -15,8 +15,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import tickerflow
 from tickerflow.errors import NoDataError
+from tickerflow.registry import INTERVALS, pick
 from tickerflow.registry import fetch as _fetch
-from tickerflow.registry import pick
 
 app = FastAPI(
     title="tickerflow",
@@ -47,7 +47,7 @@ async def providers(symbol: str) -> Any:
 @app.get("/ohlcv/{symbol}")
 async def ohlcv(
     symbol: str,
-    interval: str = Query("1d", pattern=r"^(1m|5m|15m|1h|4h|1d|1w)$"),
+    interval: str = Query("1d", pattern=f"^({'|'.join(INTERVALS)})$"),
     limit: int = Query(100, ge=1, le=5000),
 ) -> Any:
     """Fetch OHLCV candles for a symbol.

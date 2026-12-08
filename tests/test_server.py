@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from tickerflow.errors import NoDataError
 from tickerflow.models import Candle, Candles
+from tickerflow.registry import INTERVALS
 from tickerflow.server import app
 
 
@@ -70,8 +71,17 @@ def test_ohlcv_not_found(client: TestClient) -> None:
         assert resp.json()["detail"] == "no data for INVALIDSYMBOL 1d: no provider supports INVALIDSYMBOL"
 
 
+@pytest.mark.parametrize("interval", INTERVALS)
+def test_ohlcv_accepts_every_interval(client: TestClient, sample_candles: Candles, interval: str) -> None:
+    with patch("tickerflow.server._fetch", new_callable=AsyncMock) as mock_fetch:
+        mock_fetch.return_value = sample_candles
+        resp = client.get(f"/ohlcv/BTCUSDT?interval={interval}&limit=10")
+    assert resp.status_code == 200
+    mock_fetch.assert_awaited_once_with("BTCUSDT", interval, 10)
+
+
 def test_ohlcv_invalid_interval(client: TestClient) -> None:
-    resp = client.get("/ohlcv/BTCUSDT?interval=2h&limit=10")
+    resp = client.get("/ohlcv/BTCUSDT?interval=7m&limit=10")
     assert resp.status_code == 422  # FastAPI validation error
 
 
