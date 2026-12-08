@@ -95,6 +95,28 @@ async def test_a_date_range_is_paged_back(provider: OHLCVProvider) -> None:
     assert len(times) > 1_900, f"{len(times)} bars for 2,000 hours"
 
 
+async def test_binance_builds_30s_bars_that_match_its_1m_bars() -> None:
+    provider = BinanceProvider()
+    end = int(time.time()) // 60 * 60 - 120  # ten minutes that have closed
+    start = end - 600
+    built = await _or_skip_if_blocked(provider, provider.fetch_range("BTCUSDT", "30s", start, end))
+    minutes = await provider.fetch_range("BTCUSDT", "1m", start, end)
+    assert built and minutes and len(built) == 20 and len(minutes) == 10
+    for m, a, b in zip(minutes, built[::2], built[1::2], strict=True):
+        assert (a.time, b.time) == (m.time, m.time + 30)
+        assert (a.open, max(a.high, b.high)) == (m.open, m.high)
+        assert (min(a.low, b.low), b.close) == (m.low, m.close)
+        assert a.volume + b.volume == pytest.approx(m.volume)
+
+
+async def test_okx_serves_5s_bars() -> None:
+    provider = OKXProvider()
+    candles = await _or_skip_if_blocked(provider, provider.fetch("BTCUSDT", "5s", 5))
+    _last_close(candles, 60)
+    assert candles[0].time % 5 == 0
+    assert all(b.time - a.time == 5 for a, b in pairwise(candles))
+
+
 async def test_yfinance_serves_aapl() -> None:
     # Five days cover a long weekend before a Monday run
     assert _last_close(await YFinanceProvider().fetch("AAPL", "1d", 5), 5 * _DAY) > 0
