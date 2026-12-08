@@ -74,7 +74,7 @@ async def fetch_market_data(
     Args:
         ctx:      Run context with the provider chain.
         symbol:   Ticker — e.g. BTCUSDT, AAPL, EURUSD, RY.TO
-        interval: Bar size — 1m, 5m, 15m, 1h, 4h, 1d, 1w
+        interval: Bar size — 1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 6h, 8h, 12h, 1d, 3d, 1w, 1M
         limit:    Number of bars to retrieve (default 30)
     """
     try:

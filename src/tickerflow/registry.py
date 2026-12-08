@@ -132,7 +132,8 @@ async def fetch(
 
     Without *start*, returns the last *limit* bars (100 by default). With *start*,
     returns every bar that opens from *start* up to *end* (default: now); Binance,
-    OKX, KuCoin, yfinance and Kraken (its last 720 bars only) serve date ranges.
+    OKX, KuCoin, yfinance, Kraken (its last 720 bars only) and Tiingo (intraday bars
+    only) serve date ranges.
 
     Args:
         symbol:    Ticker symbol (e.g. ``BTCUSDT``, ``AAPL``, ``EURUSD``, ``WM.TO``).
