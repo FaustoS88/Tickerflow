@@ -96,3 +96,8 @@ def test_a_factory_builds_its_provider_once_and_retries_a_failed_import() -> Non
     for _ in range(2):
         with pytest.raises(ModuleNotFoundError):
             missing()
+
+
+def test_every_factory_builds_the_provider_it_names() -> None:
+    for name, factory in _FACTORIES.items():
+        assert factory().name == name
