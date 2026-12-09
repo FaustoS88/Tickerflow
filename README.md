@@ -160,35 +160,7 @@ $ tickerflow fetch AAPL 15m 5
 
 `tickerflow chart` draws Unicode candlesticks with green and red ANSI colors and a volume pane, in pure stdlib and in the base package. On the x-axis, intraday charts show bar times in UTC with the date below wherever it changes, and daily and longer charts show dates. `--no-color` and `NO_COLOR` turn the colors off.
 
-```console
-$ tickerflow chart BTCUSDT 4h 30 --no-color
-BTCUSDT · 4h · 30 candles
- 61,747
-        █████││
-        ██││█████
-                █
- 56,592         ██
-                │███
-                 ███││
-                 █████│ │
-                  │███████
- 50,148               ██│█
-                         ██
-                          █         ││
-                          █│        ██
- 44,992                   ████ │ ││██
-                          │█████████
-                          │  │██││
-                              │
- 39,837
-        ┼──────────────────────────────
-    vol                   █
-                 ██       ██  █
-                ███ █    ███ ██
-                ██████████████████ ██
-        20:00       04:00        16:00
-        01/12       04/12        06/12
-```
+![tickerflow chart BTCUSDT 15m 30: green and red candlesticks with a volume pane and UTC times on the x-axis](https://raw.githubusercontent.com/FaustoS88/tickerflow/main/assets/chart.png)
 
 ## Self-Hosted API
 

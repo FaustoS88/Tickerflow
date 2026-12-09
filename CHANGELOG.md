@@ -15,6 +15,7 @@ The project was called `ohlcv-hub` from 2026-02-22 (repository and import name),
 
 ### Changed
 - Tiingo and Finnhub raise `ProviderError` when their API key is not set, like their other failures. The reason `NoDataError` gives for them reads the same.
+- The README's Pydantic AI snippet runs on the example's model through OpenRouter and asks the agent a question, and its Terminal Chart section shows the chart in color, recorded with `vhs chart.tape`.
 
 ## [0.4.1] — 2026-12-08
 
