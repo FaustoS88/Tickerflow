@@ -227,13 +227,13 @@ Requires: `pip install "tickerflow[pandas]"`
 
 ## Pydantic AI Integration
 
-Use tickerflow as a tool in your [Pydantic AI](https://github.com/pydantic/pydantic-ai) agents:
+Use tickerflow as a tool in your [Pydantic AI](https://github.com/pydantic/pydantic-ai) agents. The model below runs through OpenRouter and reads `OPENROUTER_API_KEY`; any model Pydantic AI supports can take its place:
 
 ```python
 from pydantic_ai import Agent
 from tickerflow import NoDataError, fetch
 
-agent = Agent("openai:gpt-4o", instructions="You are a market analyst.")
+agent = Agent("openrouter:google/gemini-3.8-flash", instructions="You are a market analyst.")
 
 @agent.tool_plain
 async def fetch_market_data(symbol: str, interval: str = "1d", limit: int = 30) -> str:
@@ -242,11 +242,14 @@ async def fetch_market_data(symbol: str, interval: str = "1d", limit: int = 30) 
         candles = await fetch(symbol, interval=interval, limit=limit)
     except (NoDataError, ValueError) as e:
         return f"No data for {symbol}: {e}"
-    last = candles[-1]
-    return f"{symbol}: O={last.open:.2f} H={last.high:.2f} L={last.low:.2f} C={last.close:.2f}"
+    closes = ", ".join(f"{c.close:.2f}" for c in candles)
+    return f"{symbol} {interval} closes, oldest first: {closes}"
+
+result = agent.run_sync("How has BTCUSDT moved over the last week?")
+print(result.output)
 ```
 
-See [examples/pydantic_ai_agent.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pydantic_ai_agent.py) for a complete working agent.
+[examples/pydantic_ai_agent.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pydantic_ai_agent.py) is a complete agent on the same model, with structured output and a provider chain you set per run.
 
 Requires: `pip install "tickerflow[ai]"`
 
@@ -348,7 +351,7 @@ Runnable scripts in [examples/](https://github.com/FaustoS88/tickerflow/tree/mai
 - [basic_fetch.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/basic_fetch.py): candles for crypto, stocks and forex
 - [multi_provider.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/multi_provider.py): provider chains and fallback
 - [pandas_output.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pandas_output.py): DataFrame output for quick analysis
-- [pydantic_ai_agent.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pydantic_ai_agent.py): an AI agent with market data tools
+- [pydantic_ai_agent.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pydantic_ai_agent.py): an AI agent with a market data tool and structured output
 
 ## Roadmap
 
