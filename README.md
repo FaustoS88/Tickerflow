@@ -343,6 +343,9 @@ Runnable scripts in [examples/](https://github.com/FaustoS88/tickerflow/tree/mai
 - Intraday stock bars and their date ranges from Tiingo, with a free key
 - A Data Terms section that links each provider's terms
 
+**Shipped in v0.5**
+- `1s`, `5s`, `15s` and `30s` bars for crypto from Binance and OKX
+
 **Planned**
 - A Bybit provider
 - WebSocket streaming
