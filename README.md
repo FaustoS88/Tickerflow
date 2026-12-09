@@ -253,9 +253,9 @@ Rules worth knowing:
 - Binance turns some regions away with HTTP 451, GitHub's hosted runners among them; there the next provider in the chain serves the bars.
 - [Data Terms](#data-terms) links each provider's terms on market data.
 - Bars whose `provider` is `tiingo` come from [Tiingo](https://www.tiingo.com), whose [developer program](https://www.tiingo.com/documentation/appendix/developers) asks that Tiingo be clearly attributed as the data source.
+- Bars whose `provider` is `kraken` come from [Kraken](https://www.kraken.com), which prefers to be credited, typically as "Market Data: Kraken".
 - CoinGecko bars, yfinance forex bars and Tiingo intraday bars carry zero volume, and CoinGecko prices stablecoin pairs in USD.
 - Crypto pairs quoted in fiat, such as `BTCEUR`, are read as forex and return no data. A symbol that matches no pattern tries every provider.
-- Bars whose `provider` is `kraken` come from [Kraken](https://www.kraken.com), which prefers to be credited, typically as "Market Data: Kraken".
 
 ## Intervals
 
