@@ -62,7 +62,7 @@ It works on bars, from `1s` up on crypto and from `1m` up on stocks and forex. F
 pip install tickerflow
 ```
 
-Extras:
+The base package has `fetch`, the CLI and the terminal chart, with the six providers that need no key. Extras add the rest:
 
 ```bash
 pip install "tickerflow[pandas]"    # DataFrame output
@@ -160,35 +160,7 @@ $ tickerflow fetch AAPL 15m 5
 
 `tickerflow chart` draws Unicode candlesticks with green and red ANSI colors and a volume pane, in pure stdlib and in the base package. On the x-axis, intraday charts show bar times in UTC with the date below wherever it changes, and daily and longer charts show dates. `--no-color` and `NO_COLOR` turn the colors off.
 
-```console
-$ tickerflow chart BTCUSDT 4h 30 --no-color
-BTCUSDT · 4h · 30 candles
- 61,747
-        █████││
-        ██││█████
-                █
- 56,592         ██
-                │███
-                 ███││
-                 █████│ │
-                  │███████
- 50,148               ██│█
-                         ██
-                          █         ││
-                          █│        ██
- 44,992                   ████ │ ││██
-                          │█████████
-                          │  │██││
-                              │
- 39,837
-        ┼──────────────────────────────
-    vol                   █
-                 ██       ██  █
-                ███ █    ███ ██
-                ██████████████████ ██
-        20:00       04:00        16:00
-        01/12       04/12        06/12
-```
+![tickerflow chart BTCUSDT 15m 30: green and red candlesticks with a volume pane and UTC times on the x-axis](https://raw.githubusercontent.com/FaustoS88/tickerflow/main/assets/chart.png)
 
 ## Self-Hosted API
 
@@ -227,13 +199,13 @@ Requires: `pip install "tickerflow[pandas]"`
 
 ## Pydantic AI Integration
 
-Use tickerflow as a tool in your [Pydantic AI](https://github.com/pydantic/pydantic-ai) agents:
+Use tickerflow as a tool in your [Pydantic AI](https://github.com/pydantic/pydantic-ai) agents. The model below runs through OpenRouter and reads `OPENROUTER_API_KEY`; any model Pydantic AI supports can take its place:
 
 ```python
 from pydantic_ai import Agent
 from tickerflow import NoDataError, fetch
 
-agent = Agent("openai:gpt-4o", instructions="You are a market analyst.")
+agent = Agent("openrouter:google/gemini-3.8-flash", instructions="You are a market analyst.")
 
 @agent.tool_plain
 async def fetch_market_data(symbol: str, interval: str = "1d", limit: int = 30) -> str:
@@ -242,11 +214,14 @@ async def fetch_market_data(symbol: str, interval: str = "1d", limit: int = 30) 
         candles = await fetch(symbol, interval=interval, limit=limit)
     except (NoDataError, ValueError) as e:
         return f"No data for {symbol}: {e}"
-    last = candles[-1]
-    return f"{symbol}: O={last.open:.2f} H={last.high:.2f} L={last.low:.2f} C={last.close:.2f}"
+    closes = ", ".join(f"{c.close:.2f}" for c in candles)
+    return f"{symbol} {interval} closes, oldest first: {closes}"
+
+result = agent.run_sync("How has BTCUSDT moved over the last week?")
+print(result.output)
 ```
 
-See [examples/pydantic_ai_agent.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pydantic_ai_agent.py) for a complete working agent.
+[examples/pydantic_ai_agent.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pydantic_ai_agent.py) is a complete agent on the same model, with structured output and a provider chain you set per run.
 
 Requires: `pip install "tickerflow[ai]"`
 
@@ -278,9 +253,9 @@ Rules worth knowing:
 - Binance turns some regions away with HTTP 451, GitHub's hosted runners among them; there the next provider in the chain serves the bars.
 - [Data Terms](#data-terms) links each provider's terms on market data.
 - Bars whose `provider` is `tiingo` come from [Tiingo](https://www.tiingo.com), whose [developer program](https://www.tiingo.com/documentation/appendix/developers) asks that Tiingo be clearly attributed as the data source.
+- Bars whose `provider` is `kraken` come from [Kraken](https://www.kraken.com), which prefers to be credited, typically as "Market Data: Kraken".
 - CoinGecko bars, yfinance forex bars and Tiingo intraday bars carry zero volume, and CoinGecko prices stablecoin pairs in USD.
 - Crypto pairs quoted in fiat, such as `BTCEUR`, are read as forex and return no data. A symbol that matches no pattern tries every provider.
-- Bars whose `provider` is `kraken` come from [Kraken](https://www.kraken.com), which prefers to be credited, typically as "Market Data: Kraken".
 
 ## Intervals
 
@@ -348,7 +323,7 @@ Runnable scripts in [examples/](https://github.com/FaustoS88/tickerflow/tree/mai
 - [basic_fetch.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/basic_fetch.py): candles for crypto, stocks and forex
 - [multi_provider.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/multi_provider.py): provider chains and fallback
 - [pandas_output.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pandas_output.py): DataFrame output for quick analysis
-- [pydantic_ai_agent.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pydantic_ai_agent.py): an AI agent with market data tools
+- [pydantic_ai_agent.py](https://github.com/FaustoS88/tickerflow/blob/main/examples/pydantic_ai_agent.py): an AI agent with a market data tool and structured output
 
 ## Roadmap
 
