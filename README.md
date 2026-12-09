@@ -62,7 +62,7 @@ It works on bars, from `1s` up on crypto and from `1m` up on stocks and forex. F
 pip install tickerflow
 ```
 
-Extras:
+The base package has `fetch`, the CLI and the terminal chart, with the six providers that need no key. Extras add the rest:
 
 ```bash
 pip install "tickerflow[pandas]"    # DataFrame output
