@@ -10,6 +10,8 @@ The project was called `ohlcv-hub` from 2026-02-22 (repository and import name),
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-09
+
 ### Added
 - `1s`, `5s`, `15s` and `30s` bars for crypto. OKX serves all four, and Binance serves `1s` bars, from which tickerflow builds the other three. `tickerflow chart` labels the time axis to the second for them.
 
