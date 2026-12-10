@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import asdict
+from datetime import UTC, datetime
 
 import click
 from dotenv import load_dotenv
@@ -100,13 +101,16 @@ async def _run_fetch(
         for c in candles:
             click.echo(f"{c.time},{c.open},{c.high},{c.low},{c.close},{c.volume}")
     else:
+        # Bar open times in UTC, with seconds only for second bars
+        fmt, width = ("%Y-%m-%d %H:%M:%S", 19) if interval.endswith("s") else ("%Y-%m-%d %H:%M", 16)
         click.echo(
-            f"\n{'time':>12}  {'open':>10}  {'high':>10}  "
+            f"\n{'time (UTC)':<{width}}  {'open':>10}  {'high':>10}  "
             f"{'low':>10}  {'close':>10}  {'volume':>14}"
         )
         for c in candles:
             click.echo(
-                f"{c.time:>12}  {c.open:>10.4f}  {c.high:>10.4f}  "
+                f"{datetime.fromtimestamp(c.time, tz=UTC).strftime(fmt)}  "
+                f"{c.open:>10.4f}  {c.high:>10.4f}  "
                 f"{c.low:>10.4f}  {c.close:>10.4f}  {c.volume:>14.2f}"
             )
 

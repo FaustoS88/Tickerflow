@@ -43,9 +43,27 @@ def test_fetch_table_output(runner: CliRunner) -> None:
     with patch("tickerflow.cli._registry_fetch", new_callable=AsyncMock, return_value=_candles(3)):
         result = runner.invoke(main, ["fetch", "BTCUSDT", "1d", "3"])
     assert result.exit_code == 0, result.output
-    assert "time" in result.output
+    assert "time (UTC)" in result.output
     assert "open" in result.output
     assert "30000" in result.output
+
+
+def test_fetch_table_shows_bar_open_times_as_utc_dates(runner: CliRunner) -> None:
+    with patch("tickerflow.cli._registry_fetch", new_callable=AsyncMock, return_value=_candles(2)):
+        result = runner.invoke(main, ["fetch", "BTCUSDT", "1d", "2"])
+    assert result.exit_code == 0, result.output
+    lines = result.output.strip().splitlines()
+    assert len(lines[0]) == len(lines[1])
+    assert lines[1].startswith("2023-11-14 22:13  ")
+    assert lines[2].startswith("2023-11-15 22:13  ")
+    assert "1700000000" not in result.output
+
+
+def test_fetch_table_shows_seconds_for_second_bars(runner: CliRunner) -> None:
+    with patch("tickerflow.cli._registry_fetch", new_callable=AsyncMock, return_value=_candles(1)):
+        result = runner.invoke(main, ["fetch", "BTCUSDT", "5s", "1"])
+    assert result.exit_code == 0, result.output
+    assert result.output.strip().splitlines()[1].startswith("2023-11-14 22:13:20  ")
 
 
 def test_fetch_csv_output(runner: CliRunner) -> None:
