@@ -93,7 +93,7 @@ async def main():
 asyncio.run(main())
 ```
 
-The result is a list of candles, oldest first, and `candles.provider` names the provider that served it. Without `limit` or `start`, `fetch` returns the last 100 bars.
+The result is a list of candles, oldest first, and `candles.provider` names the provider that served it. Without `limit` or `start`, `fetch` returns the last 100 bars. Each candle's `time` is the moment its bar opens, in Unix seconds. All times tickerflow returns or prints are in UTC.
 
 ## Date Ranges
 
@@ -143,17 +143,17 @@ tickerflow chart BTCUSDT 4h 30                     # terminal candlestick chart
 tickerflow serve --port 8000                       # self-hosted market data API
 ```
 
-Real output, run on 2026-12-06 (a Sunday, so the last AAPL bars are Friday's close; times are Unix seconds, bar open):
+Real output, run on 2026-12-10 before the US market opened, so the last bars end the previous session. The table shows when each bar opens, in UTC; `--csv` and `--json` keep Unix seconds:
 
 ```console
 $ tickerflow fetch AAPL 15m 5
 
-        time        open        high         low       close          volume
-  1796413500    345.8571    346.0300    345.5300    345.7500       542216.00
-  1796414400    345.7400    345.7700    344.7000    344.7900       848092.00
-  1796415300    344.7900    345.2868    344.2700    344.5801       795902.00
-  1796416200    344.5950    345.1700    344.4900    345.0600       965869.00
-  1796417100    345.0400    346.7500    344.9600    345.6900      2774728.00
+time (UTC)              open        high         low       close          volume
+2026-12-09 19:45    349.4350    350.4000    348.3400    349.7400       719013.00
+2026-12-09 20:00    349.7300    350.3100    348.9300    349.7000       704348.00
+2026-12-09 20:15    349.7300    350.2700    348.3400    348.5700      1035134.00
+2026-12-09 20:30    348.5900    350.6700    348.5700    350.4473       852304.00
+2026-12-09 20:45    350.4300    352.7300    350.4200    352.4000      2896077.00
 ```
 
 ## Terminal Chart
