@@ -1,6 +1,7 @@
 # Records assets/demo.gif from real tickerflow commands.
-# GitHub: Actions → Demo → Run workflow, then download the demo-gif artifact.
-# Locally: vhs demo.tape (needs tickerflow[serve] installed).
+# Record it locally: vhs demo.tape (needs tickerflow[serve] installed).
+# The Demo workflow runs it on GitHub, where Binance answers HTTP 451,
+# so the GIF it uploads shows that error above the crypto tables.
 
 Output assets/demo.gif
 
