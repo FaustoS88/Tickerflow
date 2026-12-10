@@ -10,6 +10,10 @@ The project was called `ohlcv-hub` from 2026-02-22 (repository and import name),
 
 ## [Unreleased]
 
+### Changed
+
+- The table from `tickerflow fetch` shows when each bar opens as a UTC date and time, under `time (UTC)`, with seconds for `1s` to `30s` bars. `--csv`, `--json`, `Candle.time` and the API keep Unix seconds.
+
 ## [0.5.0] — 2026-12-09
 
 ### Added
